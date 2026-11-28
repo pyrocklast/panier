@@ -7,7 +7,7 @@ import { state, readOnly, listName, listColor, tickedDays, draftsKey } from "./s
 import { implied, COLORS, PALETTE, LIST_COLORS, MAX_ITEM, MAX_SECTION, LIST, BEFORE_MS, fold, splitQty, nameKey, bare, retext, fromHint, clean, between, layout } from "./model.js";
 import { $, h, icon, fillText, addRow, emptyField, announce, activeFk, buzz, setRows, reduceMotion } from "./dom.js";
 import { whenTapEnds, bindPress, beginDrag } from "./press.js";
-import { float, landAll, snapshot, glide, fly, shift, shuffle, foldAway, foldOver, foldOpen, dye, MOTION } from "./motion.js";
+import { float, landAll, snapshot, glide, fly, shift, shuffle, foldAway, foldOver, dye, MOTION } from "./motion.js";
 import { editInPlace, palette } from "./edit.js";
 import { noteUndo, paintDock, paintStatus } from "./bar.js";
 
@@ -527,26 +527,19 @@ function buildShell(id) {
     if (e.key === "Enter" || e.key === " " || e.key === "F2") { e.preventDefault(); editSection(name, id); }
     else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveSection(id, e.key === "ArrowUp" ? -1 : 1); }
   });
-  // The chevron comes first, where the tick boxes are, and folds the section on this
-  // phone. Folded, it grows into the whole heading, one row: the name and how many, the
-  // rule in the section's colour, and under it what's left, as an open section has its
-  // items; so a tap anywhere on it opens the section, and the cursor stays on it either
-  // way. The name renames only once it's open (app.css).
+  // Folded, on this phone, a section shows its heading and, under it, what's left in it:
+  // the chevron, first, where the tick boxes are, folds and unfolds it, and so does a tap
+  // on that line.
   const chev = icon("chev");
   chev.classList.add("chev");
-  const foldName = h("span", { class: "fold-name", "aria-hidden": "true" }), left = h("span", { class: "fold-left", id: "left-" + id });
-  const count = h("span", { class: "fold-count", id: "count-" + id });
-  const fold = h("button", { type: "button", class: "fold-sec", "aria-controls": "items-" + id, dataset: { fk: "fold-" + id } },
-    chev, h("span", { class: "fold-top" }, foldName, count), h("span", { class: "fold-rule", "aria-hidden": "true" }), left);
+  const fold = h("button", { type: "button", class: "fold-sec", "aria-controls": "items-" + id }, chev);
   fold.addEventListener("click", () => {
     if (state.suppressClick) { state.suppressClick = false; return; }
     foldSection(id, !ui.folded.has(id));
   });
-  fold.addEventListener("keydown", e => { // folded, the name is hidden: the section moves from here
-    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveSection(id, e.key === "ArrowUp" ? -1 : 1); }
-  });
+  const left = h("p", { class: "sec-left", onclick: () => foldSection(id, false) });
   const head = h("h2", { class: "sec-head" }, fold, name);
-  const el = h("section", { class: "sec", "data-sec": id, "aria-labelledby": "h-" + id }, head, ul, sug, form);
+  const el = h("section", { class: "sec", "data-sec": id, "aria-labelledby": "h-" + id }, head, left, ul, sug, form);
   bindPress(head, { look: el, can: () => !readOnly() && sections.length > 1 && !!sectionInfo.get(id).name, start: (offY, y) => startSectionDrag(id, y) });
   input.addEventListener("input", () => {
     saveDraft(id, input.value.trim() ? input.value : "");
@@ -579,7 +572,7 @@ function buildShell(id) {
     e.preventDefault();
     paintSug(id, ui.sug);
   });
-  const sh = { el, ul, input, form, sug, name, fold, foldName, left, count };
+  const sh = { el, ul, input, form, sug, name, fold, left };
   return sh;
 }
 function syncShells() {
@@ -601,8 +594,6 @@ function syncShells() {
     sh.el.classList.toggle("folded", folded);
     sh.fold.setAttribute("aria-expanded", String(!folded));
     sh.fold.setAttribute("aria-label", called);
-    if (sh.foldName.textContent !== called) sh.foldName.textContent = called;
-    if (folded) sh.fold.setAttribute("aria-describedby", "count-" + s.id + " left-" + s.id); else sh.fold.removeAttribute("aria-describedby");
     if (!plain) sh.el.setAttribute("aria-labelledby", "h-" + s.id); else sh.el.removeAttribute("aria-labelledby");
     sh.name.setAttribute("aria-label", readOnly() ? called : t("{x}, rename", { x: called }));
     sh.input.setAttribute("aria-label", s.name ? t("Add item to {x}", { x: s.name }) : t("Add item"));
@@ -859,10 +850,8 @@ function render() {
   for (const s of sections) {
     const sh = shells[s.id], list = shown(s.id);
     fill(sh.ul, list);
-    const folded = sh.el.classList.contains("folded"), left = folded ? list.map(i => i.text).join(", ") : "";
-    const count = !folded ? "" : list.length ? plural(list.length, "{n} to tick", "{n} to tick") : t("Nothing to tick");
+    const left = sh.el.classList.contains("folded") ? list.map(i => i.text).join(", ") : "";
     if (sh.left.textContent !== left) sh.left.textContent = left;
-    if (sh.count.textContent !== count) sh.count.textContent = count;
   }
   const from = since();
   const basket = items.filter(i => i.checked && !settling.has(i.id) && i.checkedAt >= from).sort((a, b) => b.checkedAt - a.checkedAt);
@@ -912,14 +901,14 @@ $("#basket-toggle").addEventListener("click", () => {
   else foldAway(bl, () => paint(null, false));
 });
 
-// A section folds and opens like a drawer, over its rows, its heading staying put
-// (motion.js); whatever it was doing a moment ago, it turns from where it is.
+// A section folds as the ticked group does: closing over its rows, then its line of
+// what's left fades in (app.css); unfolding, it opens as the list glides.
 function foldSection(id, folded) {
-  const sh = shells[id], rows = [sh.ul, sh.form];
-  for (const n of [sh.el, ...rows]) for (const a of n.getAnimations()) a.cancel();
+  const sh = shells[id];
+  for (const a of sh.el.getAnimations()) a.cancel(); // folding or opening a moment ago: it turns from where it is
   setFold(id, folded);
-  if (folded) foldOver(sh.el, rows, () => paint(null, false));
-  else foldOpen(sh.el, rows, [sh.count, sh.left], () => paint(null, false));
+  if (folded) foldOver(sh.el, [sh.ul, sh.form], () => paint(null, false));
+  else paint(null);
 }
 // A section folded or not, kept with the list on this phone; sections since deleted are
 // left out.

@@ -146,41 +146,20 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
 }
 /* A section's name is written in a deep tone of its colour, so its boxes belong to it; deep
    enough for 7:1 on every paper, the rule under it carrying the colour at full strength */
-.sec[data-color]:not([data-color="ess"]) :is(.sec-name, .fold-name) { color: light-dark(oklch(0.32 0.090 var(--h)), oklch(0.91 0.070 var(--h))); }
+.sec[data-color]:not([data-color="ess"]) .sec-name { color: light-dark(oklch(0.32 0.090 var(--h)), oklch(0.91 0.070 var(--h))); }
 .sec-head .bin { width: 44px; height: 44px; margin-right: -12px; }
-/* The chevron comes first, where the tick boxes are, in the section's colour, and folds
-   it on this phone. Folded, it grows into the whole heading, one row to tap open, laid
-   out as an open section is: the name and how many where the heading is, the rule in its
-   colour under them, and what's left where its items would be (list.js). */
+/* Folded on this phone: the heading, and under it what's left, in a line to tap open. The
+   chevron comes first, over the tick boxes, and stays there while the name is renamed;
+   the line starts under the name (12 px into the chevron's 44, less the 4 and the gap). */
 .fold-sec {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -4px 0 -12px; padding: 0;
-  border: 0; border-radius: 12px; background: none; color: var(--sec); font: inherit; text-align: left; cursor: pointer;
+  border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: pointer;
 }
 .fold-sec:focus-visible { outline-offset: -6px; }
-.fold-sec > :not(.chev) { display: none; }
-.sec.folded:not(.folding) > :is(.items, .sug, .add), .sec.folded .sec-head > .sec-name { display: none; }
-.sec.folded .sec-head { background: none; } /* the row draws the rule, between its name and what's left */
-.sec.folded .fold-sec {
-  flex: 1; grid-template-columns: 44px minmax(0, 1fr); column-gap: 4px; place-items: stretch; width: auto; min-width: 0; height: auto;
-  margin: 0 -12px; padding: 0 12px 0 0; font-weight: 400;
-}
-.sec.folded .fold-sec > .chev { align-self: center; justify-self: center; } /* over the tick boxes, as when open */
-.sec.folded .fold-sec > .fold-top { display: flex; }
-.sec.folded .fold-sec > :is(.fold-rule, .fold-left) { display: block; }
-/* Folding and opening, a drawer: what's in it is clipped to it as its height glides. Folding,
-   its rows stay where they were, out of the flow, as they fade (motion.js); how many and
-   what's left arrive once they've gone, where they are, and the name stays put. */
-.sec:is(.folding, .opening) { position: relative; overflow: clip; }
-.sec.folding > :is(.items, .add) { position: absolute; left: 0; right: 0; }
-.sec.folded :is(.fold-count, .fold-left) { animation: appear var(--arrive) var(--ease-arrive) var(--quick) backwards; } /* once the rows have gone */
-/* The name, and how many at the end of its line, as tall as a heading; with large text,
-   how many takes a line of its own rather than squeeze the name */
-.fold-top { flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 12px; min-height: 48px; }
-.fold-name { font-weight: 700; overflow-wrap: anywhere; }
-.fold-count { margin-left: auto; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fold-rule { grid-column: 1 / -1; height: 1px; margin-left: 12px; background: var(--sec); }
-.fold-left { grid-column: 2; min-width: 0; padding: 8px 0 10px 2px; color: var(--muted); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fold-left:empty { display: none !important; }
+.sec.folded:not(.folding) > :is(.items, .sug, .add) { display: none; }
+.sec-left { display: none; margin: 0; padding: 8px 0 0 36px; color: var(--muted); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.sec.folded > .sec-left:not(:empty) { display: block; animation: appear var(--arrive) var(--ease-arrive); }
+.sec.folded.folding > .sec-left { display: none; } /* closing over its rows (list.js) */
 /* A section without a name has no heading: its items sit under the list's name, first */
 .sec.plain > .sec-head { display: none; }
 /* A name not given says so, quietly, where it goes: a list's, and a section's beside
@@ -694,8 +673,7 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
 [data-layout="compact"] .add-input { height: 44px; }
 [data-layout="compact"] .sugopt { min-height: 44px; }
 [data-layout="compact"] .basket { gap: 6px; margin-top: 8px; padding-top: 12px; }
-[data-layout="compact"] .fold-top { min-height: 44px; }
-[data-layout="compact"] .fold-left { padding-block: 4px 6px; }
+[data-layout="compact"] .sec-left { padding-top: 4px; }
 [data-layout="compact"] .page-head { margin-bottom: 4px; }
 [data-layout="compact"] .set { padding-block: 12px; }
 [data-layout="compact"] :is(.set h3, .set p:not(:last-child)) { margin-bottom: 8px; }

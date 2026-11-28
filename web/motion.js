@@ -111,9 +111,9 @@ export function glide(snap) {
     const o = snap.items.get(n.li.dataset.id);
     kept.add(n.li.dataset.id);
     if (!o || !seen(o.rect)) { if (seen(n.rect) && near(n.rect) && !typed.has(n.li)) appear(n.li); }
-    else if (!seen(n.rect)) { // into the folded ticked group, or a folded section's row
+    else if (!seen(n.rect)) { // into the folded ticked group, or a folded section's line of what's left
       const sec = n.li.closest(".sec");
-      fly(o, sec ? sec.querySelector(".fold-sec").getBoundingClientRect() : head, null, !sec);
+      fly(o, sec ? sec.querySelector(".sec-left").getBoundingClientRect() : head, null, !sec);
     }
     else if (!near(o.rect) && !near(n.rect)) continue;
     else if (n.li.classList.contains("placeholder")) { if (Math.abs(o.rect.top - n.rect.top) > 0.5) opens(n.li); }
@@ -164,40 +164,16 @@ export function foldAway(el, done) {
   const end = () => { el.style.overflow = ""; done(); };
   a.finished.then(end, end);
 }
-// A section folds and opens like a drawer, its height gliding as what follows moves with
-// it, and what's in it clipped to it, so nothing passes over what follows. Its heading
-// stays where it is: the name, the chevron turning, the rule.
-// Folding, change folds it; its rows stay where they were, out of the flow, and fade as it
-// closes over them; then how many and what's left arrive under the rule (app.css).
+// A section folding closes over its rows as they fade, and what follows moves up with it:
+// change folds it, and its rows show while it closes (app.css: .folding).
 export function foldOver(el, rows, change) {
   if (reduceMotion.matches) return change();
-  const was = el.getBoundingClientRect().height, at = rows.map(r => r.offsetTop - el.offsetTop);
+  const was = el.getBoundingClientRect().height;
   change();
   const now = el.getBoundingClientRect().height;
   el.classList.add("folding");
-  rows.forEach((r, i) => { r.style.top = at[i] + "px"; });
   const fading = rows.map(r => r.animate([{ opacity: 1 }, { opacity: 0 }], { ...LEAVING, fill: "forwards" }));
-  const end = () => { el.classList.remove("folding"); for (const r of rows) r.style.top = ""; for (const f of fading) f.cancel(); };
-  el.animate([{ height: was + "px" }, { height: now + "px" }], { ...MOTION, id: "glide" }).finished.then(end, end);
-}
-// Opening, how many and what's left fade where they were, as copies, while change opens
-// it; once they've gone, its rows arrive where they are, the drawer opening over them.
-export function foldOpen(el, rows, said, change) {
-  if (reduceMotion.matches) return change();
-  const box = el.getBoundingClientRect(), was = box.height;
-  const copies = said.filter(n => n.getClientRects().length).map(n => {
-    const r = n.getBoundingClientRect(), c = n.cloneNode(true);
-    c.removeAttribute("id");
-    c.setAttribute("aria-hidden", "true");
-    Object.assign(c.style, { position: "absolute", left: r.left - box.left + "px", top: r.top - box.top + "px", width: r.width + "px", margin: "0", pointerEvents: "none" });
-    return c;
-  });
-  change();
-  const now = el.getBoundingClientRect().height;
-  el.classList.add("opening");
-  for (const c of copies) { el.append(c); c.animate([{ opacity: 1 }, { opacity: 0 }], { ...LEAVING, fill: "forwards" }).finished.then(() => c.remove(), () => c.remove()); }
-  for (const r of rows) r.animate([{ opacity: 0 }, { opacity: 1 }], { ...ARRIVING, delay: copies.length ? LEAVING.duration : 0, fill: "backwards" });
-  const end = () => el.classList.remove("opening");
+  const end = () => { el.classList.remove("folding"); for (const f of fading) f.cancel(); };
   el.animate([{ height: was + "px" }, { height: now + "px" }], { ...MOTION, id: "glide" }).finished.then(end, end);
 }
 // Something that grows or shrinks in place, such as undo naming what it brings back: its

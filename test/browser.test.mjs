@@ -1356,7 +1356,7 @@ test("Enter adds just what was typed; a suggestion comes back when tapped, witho
   await t.close();
 });
 
-test("a section folds on this phone only, to one row saying what's left, which opens from anywhere on it, and stays folded", async () => {
+test("a section folds on this phone only, to its heading and a line of what's left, and stays folded", async () => {
   const t = await pair();
   const { a, b } = t;
   for (const w of ["Milk", "Bread"]) await add(a, "ess", w);
@@ -1365,41 +1365,26 @@ test("a section folds on this phone only, to one row saying what's left, which o
   const ess = a.locator('#list .sec[data-sec="ess"]'), fold = ess.locator(".fold-sec");
   assert.equal(await fold.getAttribute("aria-label"), "Essentials", "its chevron is named after it");
   assert.equal(await fold.getAttribute("aria-expanded"), "true");
-  const [chev, name] = [await fold.boundingBox(), await ess.locator(".sec-name").boundingBox()];
-  assert.ok(chev.x + chev.width <= name.x + 1 && chev.x < 20, "the chevron comes first, where the tick boxes are");
-  assert.equal(await ess.locator(".fold-left").isVisible(), false, "open, it says nothing more");
+  const [chev, name, box] = [await fold.boundingBox(), await ess.locator(".sec-name").boundingBox(), await item(a, "Milk").locator(".box").boundingBox()];
+  assert.ok(chev.x + chev.width <= name.x + 1 && Math.abs(chev.x + chev.width / 2 - (box.x + box.width / 2)) < 2, "the chevron comes first, over the tick boxes");
+  assert.equal(await ess.locator(".sec-left").isVisible(), false, "open, no line under its heading");
   await fold.click();
-  assert.ok(await ess.evaluate(s => getComputedStyle(s).overflow === "clip" && !s.querySelector(".fold-sec").getAnimations().length && !s.querySelector(".fold-name").getAnimations().length),
-    "it closes like a drawer, over its rows, its heading staying as it is");
   assert.ok(await eventually(async () => !(await ess.locator(".items").isVisible()) && !(await ess.locator(".add").isVisible())), "its items and Add item row fold away");
   assert.equal(await fold.getAttribute("aria-expanded"), "false");
-  assert.ok(await eventually(async () => (await ess.locator(".fold-left").innerText()) === "Milk, Bread"), "one row says what's left");
-  assert.equal(await ess.locator(".fold-count").innerText(), "2 to tick", "and how many");
-  assert.equal(await ess.locator(".fold-name").innerText(), "Essentials", "under its name");
-  const row = await fold.boundingBox(), sec = await ess.boundingBox();
-  assert.ok(row.height >= (LAYOUT ? 52 : 60) && row.width >= sec.width, "the whole heading is the row, to tap");
-  const [top, rule, left] = [await ess.locator(".fold-name").boundingBox(), await ess.locator(".fold-rule").boundingBox(), await ess.locator(".fold-left").boundingBox()];
-  assert.ok(top.y + top.height <= rule.y && rule.y + rule.height <= left.y, "its rule lies between its name and what's left, as between an open section's name and items");
-  assert.ok(Math.abs(rule.x - sec.x) < 1 && Math.abs(rule.x + rule.width - (sec.x + sec.width)) < 1, "across the heading, as when open");
+  assert.equal(await ess.locator(".sec-left").innerText(), "Milk, Bread", "a line under its heading says what's left");
+  assert.ok(Math.abs((await ess.locator(".sec-left").evaluate(e => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft))) - name.x) < 1, "starting under the name");
   await add(b, "ess", "Eggs");
-  assert.ok(await eventually(async () => (await ess.locator(".fold-left").innerText()) === "Milk, Bread, Eggs"), "what another phone adds shows in it");
-  assert.equal(await ess.locator(".fold-count").innerText(), "3 to tick");
+  assert.ok(await eventually(async () => (await ess.locator(".sec-left").innerText()) === "Milk, Bread, Eggs"), "what another phone adds shows in the line");
   assert.equal(await b.locator('#list .sec[data-sec="ess"] .items').isVisible(), true, "on the other phone, it stays open");
   await a.reload();
   await a.locator("#app:not([hidden])").waitFor();
   assert.equal(await ess.locator(".items").isVisible(), false, "it stays folded when the app opens again");
-  await ess.locator(".fold-name").click();
-  assert.ok(await eventually(() => ess.locator(".items").isVisible()), "a tap on its name opens it");
-  assert.equal(await a.locator(".sec-name.editing").count(), 0, "rather than rename it");
+  await ess.locator(".sec-left").click();
+  assert.ok(await eventually(() => ess.locator(".items").isVisible()), "a tap on the line opens it");
   assert.equal(await fold.getAttribute("aria-expanded"), "true");
   await fold.focus();
   await a.keyboard.press("Enter");
   assert.ok(await eventually(async () => (await fold.getAttribute("aria-expanded")) === "false"), "the chevron folds it from the keyboard too");
-  assert.equal(await a.evaluate(() => document.activeElement.dataset.fk), "fold-ess", "and the cursor stays on it, now the row");
-  await a.keyboard.press("Enter");
-  assert.ok(await eventually(async () => (await fold.getAttribute("aria-expanded")) === "true"), "which opens it again");
-  await a.keyboard.press("Enter");
-  assert.ok(await eventually(async () => (await fold.getAttribute("aria-expanded")) === "false"));
   await item(a, "Torch").locator(".chk").focus();
   await a.keyboard.press("Alt+ArrowUp");
   assert.ok(await eventually(async () => (await texts(a, "Essentials")).join() === "Milk,Bread,Eggs,Torch"), "Alt+↑ moves an item into a folded section");
@@ -1421,7 +1406,7 @@ test("items go into a folded section without opening it, and drags pass over it"
   await ess.locator(".fold-sec").click();
   await still(a);
   await a.locator("#basket-list .item").filter({ hasText: "Bread" }).locator(".boxcell").click();
-  assert.ok(await eventually(async () => (await ess.locator(".fold-left").innerText()) === "Milk, Bread"), "unticked, it goes back into its folded section's row");
+  assert.ok(await eventually(async () => (await ess.locator(".sec-left").innerText()) === "Milk, Bread"), "unticked, it goes back into its folded section's line");
   assert.equal(await ess.locator(".items").isVisible(), false, "which stays folded");
   assert.ok(await eventually(async () => (await a.locator(".flying").count()) === 0));
   await ess.locator(".fold-sec").click();
@@ -1429,10 +1414,7 @@ test("items go into a folded section without opening it, and drags pass over it"
   await still(a);
   await dragTo(a, item(a, "Milk"), async () => { const r = await a.locator('#list .sec[data-sec="long"] .add').boundingBox(); return r.y + r.height / 2; });
   assert.ok(await eventually(async () => (await texts(a, "Long term")).join() === "Tent,Milk"), "dragged past a folded section, it lands in the next open one");
-  assert.equal(await look.locator(".fold-left").innerText(), "Torch", "and the folded one keeps what it had");
-  await look.locator(".fold-sec").focus();
-  await a.keyboard.press("Alt+ArrowUp");
-  assert.ok(await eventually(async () => (await a.locator("#list .sec").evaluateAll(els => els.map(e => e.dataset.sec))).join() === "look,ess,long"), "folded, Alt+↑ on its row moves the section");
+  assert.equal(await look.locator(".sec-left").innerText(), "Torch", "and the folded one keeps what it had");
   await p.close();
 });
 
