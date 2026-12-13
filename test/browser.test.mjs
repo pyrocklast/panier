@@ -1384,7 +1384,8 @@ test("a section folds on this phone only, to its heading and a line of what's le
   assert.ok(await eventually(async () => !(await ess.locator(".items").isVisible()) && !(await ess.locator(".add").isVisible())), "its items and Add item row fold away");
   assert.equal(await fold.getAttribute("aria-expanded"), "false");
   assert.equal(await ess.locator(".sec-left").innerText(), "Milk, Bread", "a line under its heading says what's left");
-  assert.ok(Math.abs((await ess.locator(".sec-left").evaluate(e => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft))) - name.x) < 1, "starting under the name");
+  const [line, whole] = [await ess.locator(".sec-left").boundingBox(), await ess.boundingBox()];
+  assert.ok(Math.abs(line.x - whole.x) < 1 && Math.abs(line.width - whole.width) < 1 && await ess.locator(".sec-left").evaluate(e => getComputedStyle(e).paddingLeft === "0px"), "across the whole width");
   await add(b, "ess", "Eggs");
   assert.ok(await eventually(async () => (await ess.locator(".sec-left").innerText()) === "Milk, Bread, Eggs"), "what another phone adds shows in the line");
   assert.equal(await b.locator('#list .sec[data-sec="ess"] .items').isVisible(), true, "on the other phone, it stays open");
