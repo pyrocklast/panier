@@ -336,15 +336,18 @@ function paintSection() {
   $("#section-delete-what").textContent = n ? plural(n, "With {n} item still to tick", "With {n} items still to tick") : t("Undo brings it back");
 }
 // The name typed shows as it's typed, and is kept, as one change, as its field is left;
-// left empty, it goes back to what it was.
+// left empty, it goes back to what it was. The name kept shows at once, in the heading,
+// the title and the field, though the redraw that writes it from the list waits for the
+// tap to end.
 function keepName() {
   const field = $("#section-rename"), id = sheetSec, info = id && sectionInfo.get(id);
   if (!info) return;
-  const name = clean(field.value, MAX_SECTION);
-  if (name && name !== info.name) renameSection(id, name);
-  previewName("#" + id, null);
-  field.value = sectionInfo.get(id).name || "";
-  $("#section-title").textContent = sectionInfo.get(id).name || t("Untitled section");
+  const typed = clean(field.value, MAX_SECTION), kept = typed || info.name;
+  if (kept !== info.name) renameSection(id, kept);
+  previewName("#" + id, kept || null);
+  naming = null;
+  field.value = kept || "";
+  $("#section-title").textContent = kept || t("Untitled section");
 }
 $("#section-rename").addEventListener("input", e => {
   const typed = clean(e.target.value, MAX_SECTION), info = sectionInfo.get(sheetSec);

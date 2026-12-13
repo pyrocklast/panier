@@ -1357,8 +1357,15 @@ test("a section is renamed, recoloured and deleted in its own sheet, opened by E
   assert.deepEqual((await names(a))[0], "Essentials", "a name left empty goes back to what it was");
   await editSection(a, "Essentials");
   await a.fill("#section-rename", "Weekly");
+  const title = await a.locator("#section-title").boundingBox();
+  await a.mouse.move(title.x + 10, title.y + title.height / 2);
+  await a.mouse.down(); // leaving the field, the tap not yet over
+  assert.equal(await a.inputValue("#section-rename"), "Weekly", "leaving its field keeps the name typed");
+  assert.equal((await names(a))[0], "Weekly", "showing it still, before the tap ends and the list is redrawn");
+  assert.equal(await a.locator("#section-title").innerText(), "Weekly");
+  await a.mouse.up();
   await a.click("#section-done");
-  assert.ok(await eventually(async () => (await names(b))[0] === "Weekly"), "Done keeps the name typed");
+  assert.ok(await eventually(async () => (await names(b))[0] === "Weekly"), "which reaches the other phone");
   await a.click("#undo");
   assert.equal((await names(a))[0], "Essentials", "undo restores the name");
   await a.click("#undo");
