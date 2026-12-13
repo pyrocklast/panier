@@ -277,11 +277,31 @@ function renameSection(id, name) {
 // A section can only be deleted once it has nothing to tick, and the last one stays.
 const canDelete = id => sections.length > 1 && !items.some(i => i.section === id && inList(i));
 
+/* ---------- A name as it's typed ---------- */
+
+// A name being typed, in a section's sheet or the list's settings, shows at once where the
+// name is, before it's kept as one change: key is LIST or a section's "#id", text null once
+// it's kept, or while the field is empty, which shows the name it had.
+let naming = null;
+const shownName = (key, name) => (naming && naming.key === key ? naming.text : name);
+export function previewName(key, text) {
+  naming = text ? { key, text } : null;
+  if (key === LIST) {
+    const name = shownName(LIST, store.listName() || "");
+    if (state.editing !== LIST) $("#list-name").textContent = name;
+    document.title = name || "Panier";
+  } else {
+    const sh = shells[key.slice(1)], info = sectionInfo.get(key.slice(1));
+    if (sh && info) sh.name.textContent = shownName(key, info.name);
+  }
+}
+
 /* ---------- A section's own sheet ---------- */
 
 // Edit, on a section's heading, opens its sheet over the list: its name, its colours with
-// the chosen one named, and deleting it. Nothing needs saving: a colour applies at once,
-// behind it; the name as you leave its field, with Enter, or Done. The keyboard comes up
+// the chosen one named, and deleting it. Both apply at once, behind it: a colour as it's
+// tapped, the name as it's typed, kept as one change as you leave its field, with Enter,
+// Done, or closing the sheet, Escape included; Undo is the way back. The keyboard comes up
 // only when its field is tapped, unless the section has no name yet. Another phone's
 // changes show in it as they come; deleted there, or the list closed, it closes.
 let sheetSec = null;
@@ -299,7 +319,7 @@ function paintSection() {
   if (!dlg.open && !id) return;
   if (!info || readOnly()) { if (dlg.open) dlg.close(); return; }
   const called = info.name || t("Untitled section"), field = $("#section-rename");
-  $("#section-title").textContent = called;
+  $("#section-title").textContent = shownName("#" + id, info.name) || called;
   dlg.style.setProperty("--sec", "var(--" + info.color + ")");
   if (document.activeElement !== field) field.value = info.name || "";
   // The colours are drawn again only when what they show changes, so the cursor stays on them.
@@ -314,18 +334,26 @@ function paintSection() {
   del.setAttribute("aria-disabled", String(!can));
   $("#section-delete-what").textContent = can ? t("Nothing is left to tick in it; Undo brings it back") : t("Once nothing is left to tick in it");
 }
-// The name typed is kept as you leave its field; left empty, it goes back to what it was.
+// The name typed shows as it's typed, and is kept, as one change, as its field is left;
+// left empty, it goes back to what it was.
 function keepName() {
-  const field = $("#section-rename"), info = sheetSec && sectionInfo.get(sheetSec);
+  const field = $("#section-rename"), id = sheetSec, info = id && sectionInfo.get(id);
   if (!info) return;
   const name = clean(field.value, MAX_SECTION);
-  if (name && name !== info.name) renameSection(sheetSec, name);
-  field.value = sectionInfo.get(sheetSec).name || "";
+  if (name && name !== info.name) renameSection(id, name);
+  previewName("#" + id, null);
+  field.value = sectionInfo.get(id).name || "";
+  $("#section-title").textContent = sectionInfo.get(id).name || t("Untitled section");
 }
+$("#section-rename").addEventListener("input", e => {
+  const typed = clean(e.target.value, MAX_SECTION), info = sectionInfo.get(sheetSec);
+  if (!info) return;
+  previewName("#" + sheetSec, typed || null);
+  $("#section-title").textContent = typed || info.name || t("Untitled section");
+});
 $("#section-rename").addEventListener("change", keepName);
 $("#section-rename").addEventListener("keydown", e => {
   if (e.key === "Enter") { e.preventDefault(); keepName(); $("#section-sheet").close(); }
-  else if (e.key === "Escape") e.target.value = sectionInfo.get(sheetSec)?.name || ""; // what was typed goes, as the sheet closes
 });
 $("#section-done").addEventListener("click", () => $("#section-sheet").close());
 $("#section-sheet").addEventListener("close", () => { keepName(); sheetSec = null; });
@@ -641,7 +669,8 @@ function syncShells() {
     const sh = shells[s.id] || (shells[s.id] = buildShell(s.id));
     sh.el.style.setProperty("--sec", "var(--" + s.color + ")");
     if (sh.el.dataset.color !== s.color) sh.el.dataset.color = s.color;
-    if (sh.name.textContent !== s.name) sh.name.textContent = s.name;
+    const shown = shownName("#" + s.id, s.name);
+    if (sh.name.textContent !== shown) sh.name.textContent = shown;
     // A section without a name, alone, shows no heading: its items sit under the list's
     // name. Beside others, it has one like theirs, which says so, to be named; it stays first.
     const plain = !s.name && sections.length === 1, called = s.name || t("Untitled section");
@@ -891,7 +920,7 @@ function moveSection(id, dir) {
 
 function render() {
   if (state.view !== "list" || !store.current()) return; // the lists page shows; the list draws when it's back
-  const name = store.listName() || "", title = $("#list-name"); // without one, it says so (app.css)
+  const name = shownName(LIST, store.listName() || ""), title = $("#list-name"); // without one, it says so (app.css)
   if (state.editing !== LIST && title.textContent !== name) title.textContent = name;
   document.title = name || "Panier";
   wasReadOnly = readOnly();

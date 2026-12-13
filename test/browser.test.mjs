@@ -565,7 +565,11 @@ test("the list has a name, at the top, between the way back and its settings, wh
   assert.match(await a.locator("#list-size").innerText(), /^\d+ (bytes|KB) on this phone\.$/, "the room it takes here");
   assert.equal(await a.locator("#delete-here-name").innerText(), "Delete from this phone", "someone else has it: from this phone,");
   assert.equal(await a.locator("#delete-all").isVisible(), true, "or for everyone");
+  await a.fill("#list-rename", "Groceries");
+  assert.equal(await a.title(), "Groceries", "the list's name, too, shows as it's typed");
+  assert.equal(await b.title(), "Courses", "and reaches the other phone once kept");
   await a.fill("#list-rename", "");
+  assert.equal(await a.title(), "Courses", "emptied, it shows the name it had");
   await a.press("#list-rename", "Enter");
   assert.equal(await a.inputValue("#list-rename"), "Courses", "an emptied name goes back to the old one");
   await a.keyboard.press("Escape");
@@ -1305,11 +1309,21 @@ test("a section is renamed, recoloured and deleted in its own sheet, opened by E
   assert.equal(await colour(a, ess + " .item"), "var(--plum)", "its tick boxes follow");
   assert.equal(await a.locator("#section-colour").innerText(), "Colour: Plum");
   assert.equal(await a.getAttribute('#section-colours .swatch[aria-pressed="true"]', "aria-label"), "Plum");
-  await a.fill("#section-rename", "Typed, then not wanted");
+  await a.fill("#section-rename", "Week");
+  assert.equal((await names(a))[0], "Week", "the name, like the colour, changes behind it as it's typed");
+  assert.equal(await a.locator("#section-title").innerText(), "Week");
+  await a.fill("#section-rename", "");
+  assert.equal((await names(a))[0], "Essentials", "emptied, the heading keeps the name it had");
+  await a.fill("#section-rename", "Weekly");
+  assert.ok(await eventually(async () => (await colour(b, ess)) === "var(--plum)"), "the other phone sees the colour");
+  assert.equal((await names(b))[0], "Essentials", "and waits for the finished name");
   await a.press("#section-rename", "Escape");
   assert.equal(await a.locator("#section-sheet").evaluate(d => d.open), false, "Escape closes it");
-  assert.deepEqual((await names(a))[0], "Essentials", "leaving what was typed");
-  assert.ok(await eventually(async () => (await colour(b, ess)) === "var(--plum)"), "the other phone sees the colour");
+  assert.equal((await names(a))[0], "Weekly", "keeping the name, as everything in it is kept");
+  assert.ok(await eventually(async () => (await names(b))[0] === "Weekly"), "which reaches the other phone");
+  assert.equal(await a.getAttribute("#undo", "aria-label"), "Undo renaming section “Essentials”", "as one change");
+  await a.click("#undo");
+  assert.equal((await names(a))[0], "Essentials", "one Undo brings the old name back");
 
   await editSection(a, "Essentials");
   await a.fill("#section-rename", "");
