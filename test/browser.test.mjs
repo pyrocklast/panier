@@ -1356,7 +1356,7 @@ test("Enter adds just what was typed; a suggestion comes back when tapped, witho
   await t.close();
 });
 
-test("a section folds on this phone only, to its heading and a line of what's left, and stays folded", async () => {
+test("a section folds on this phone only, to its heading and a line of what's left, opens from anywhere on it, and stays folded", async () => {
   const t = await pair();
   const { a, b } = t;
   for (const w of ["Milk", "Bread"]) await add(a, "ess", w);
@@ -1367,6 +1367,15 @@ test("a section folds on this phone only, to its heading and a line of what's le
   assert.equal(await fold.getAttribute("aria-expanded"), "true");
   const [chev, name, box] = [await fold.boundingBox(), await ess.locator(".sec-name").boundingBox(), await item(a, "Milk").locator(".box").boundingBox()];
   assert.ok(chev.x + chev.width <= name.x + 1 && Math.abs(chev.x + chev.width / 2 - (box.x + box.width / 2)) < 2, "the chevron comes first, over the tick boxes");
+  const inColour = sec => sec.evaluate(s => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--sec)";
+    s.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c === getComputedStyle(s.querySelector(".fold-sec")).color;
+  });
+  assert.ok(await inColour(ess) && await inColour(a.locator('#list .sec[data-sec="look"]')), "in its section's colour");
   assert.equal(await ess.locator(".sec-left").isVisible(), false, "open, no line under its heading");
   await fold.click();
   assert.ok(await eventually(async () => !(await ess.locator(".items").isVisible()) && !(await ess.locator(".add").isVisible())), "its items and Add item row fold away");
@@ -1379,9 +1388,21 @@ test("a section folds on this phone only, to its heading and a line of what's le
   await a.reload();
   await a.locator("#app:not([hidden])").waitFor();
   assert.equal(await ess.locator(".items").isVisible(), false, "it stays folded when the app opens again");
+  assert.equal(await ess.locator(".sec-name").getAttribute("tabindex"), null, "folded, its name isn't a control: the chevron is");
+  await ess.locator(".sec-name").click();
+  assert.ok(await eventually(() => ess.locator(".items").isVisible()), "a tap on its name opens it");
+  assert.equal(await a.locator(".sec-name.editing").count(), 0, "rather than rename it, or choose its colour");
+  assert.equal(await ess.locator(".sec-name").getAttribute("tabindex"), "0", "open, its name renames it again");
+  await fold.click();
+  await ess.locator(".sec-head").click({ position: { x: (await ess.locator(".sec-head").boundingBox()).width - 10, y: 20 } });
+  assert.ok(await eventually(() => ess.locator(".items").isVisible()), "so does a tap beside it");
+  await fold.click();
   await ess.locator(".sec-left").click();
-  assert.ok(await eventually(() => ess.locator(".items").isVisible()), "a tap on the line opens it");
+  assert.ok(await eventually(() => ess.locator(".items").isVisible()), "and on the line");
   assert.equal(await fold.getAttribute("aria-expanded"), "true");
+  await fold.click();
+  await fold.click();
+  assert.ok(await eventually(async () => (await fold.getAttribute("aria-expanded")) === "true"), "the chevron opens it as before, and doesn't fold it again");
   await fold.focus();
   await a.keyboard.press("Enter");
   assert.ok(await eventually(async () => (await fold.getAttribute("aria-expanded")) === "false"), "the chevron folds it from the keyboard too");
@@ -1415,6 +1436,9 @@ test("items go into a folded section without opening it, and drags pass over it"
   await dragTo(a, item(a, "Milk"), async () => { const r = await a.locator('#list .sec[data-sec="long"] .add').boundingBox(); return r.y + r.height / 2; });
   assert.ok(await eventually(async () => (await texts(a, "Long term")).join() === "Tent,Milk"), "dragged past a folded section, it lands in the next open one");
   assert.equal(await look.locator(".sec-left").innerText(), "Torch", "and the folded one keeps what it had");
+  await look.locator(".fold-sec").focus();
+  await a.keyboard.press("Alt+ArrowUp");
+  assert.ok(await eventually(async () => (await a.locator("#list .sec").evaluateAll(els => els.map(e => e.dataset.sec))).join() === "look,ess,long"), "folded, Alt+↑ on its chevron moves the section");
   await p.close();
 });
 
