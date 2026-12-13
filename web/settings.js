@@ -4,7 +4,7 @@
 import * as store from "./store.js";
 import { t, plural, lang } from "./i18n.js";
 import { toMarkdown } from "./md.js";
-import { clean, MAX_SECTION, LIST_COLORS, sheetOfList } from "./model.js";
+import { clean, MAX_SECTION, LIST, LIST_COLORS, sheetOfList } from "./model.js";
 import { $, download } from "./dom.js";
 import { openSheet } from "./sheets.js";
 import { state, nav, readOnly, listName, listColor, tickedDays } from "./state.js";
@@ -107,11 +107,16 @@ export function paintListSettings() {
   $("#delete-all").hidden = !k;
 }
 page("list-settings", paintListSettings);
-// A name left empty goes back to what it was.
-$("#list-rename").addEventListener("change", e => {
-  const name = clean(e.target.value, MAX_SECTION);
+// The name shows as it's typed, and is kept, as one change, as the field is left, or the
+// page; left empty, it goes back to what it was.
+$("#list-rename").addEventListener("input", e => list.previewName(LIST, clean(e.target.value, MAX_SECTION) || null));
+const keepListName = () => {
+  const field = $("#list-rename"), name = clean(field.value, MAX_SECTION);
   if (name) list.renameList(name);
-  e.target.value = store.listName() || "";
-});
+  list.previewName(LIST, null);
+  field.value = store.listName() || "";
+};
+$("#list-rename").addEventListener("change", keepListName);
+$("#list-settings").addEventListener("close", keepListName);
 $("#list-rename").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 for (const r of document.querySelectorAll('input[name="ticked"]')) r.addEventListener("change", () => list.setTicked(+r.value));

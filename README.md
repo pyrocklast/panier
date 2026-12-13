@@ -54,7 +54,7 @@ Then, on the phones:
 - **Tick:** tap the square. Ticked items move to the ticked group after a moment, which says who ticked each and when, and stay there for a week, or as the list's settings say.
 - **Edit:** tap the words. Clear them to delete the item.
 - **Move:** hold an item, or a section's name, for half a second, then drag.
-- **Sections:** a new list is a plain sheet. *Add a section*, below the items, adds a heading when it helps; tap a heading to rename it or change its colour.
+- **Sections:** a new list is a plain sheet. *Add a section*, below the items, adds a heading when it helps; *Edit*, on its heading, opens a sheet to rename it, change its colour or delete it.
 - **Getting around:** the arrow at the top left goes back up, as does the back gesture; *Settings*, at the top right, holds the settings of what's on screen.
 - **The list's settings:** its name and paper's colour, how long ticked items stay in view, who's on it, and exporting or deleting it.
 - **Lists:** the lists page shows every list: tap one to open it, *New list* to start one, hold one to move it. A list is deleted in its settings, from your phone or for everyone, once asked.

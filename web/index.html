@@ -195,6 +195,18 @@
   </div>
 </dialog>
 
+<dialog class="sheet" id="section-sheet" tabindex="-1" autofocus>
+  <label class="field" for="section-rename"><span>Name</span>
+    <input type="text" id="section-rename" maxlength="40" autocapitalize="sentences" spellcheck="false" enterkeyhint="done">
+  </label>
+  <div class="list-colours" id="section-colours"></div>
+  <p class="note" id="section-colour"></p>
+  <ul class="rows">
+    <li><button type="button" class="row danger" id="section-delete"><span>Delete the section</span><span class="row-d" id="section-delete-what"></span></button></li>
+  </ul>
+  <div class="actions"><button type="button" class="btn" id="section-done">Done</button></div>
+</dialog>
+
 <dialog class="sheet" id="pair" aria-labelledby="pair-title" tabindex="-1" autofocus>
   <h2 id="pair-title">Add someone</h2>
   <p id="pair-text">They scan this code with their phone, or open the link you send them.</p>

@@ -10,6 +10,7 @@ import { whenTapEnds, bindPress, beginDrag } from "./press.js";
 import { float, landAll, snapshot, glide, fly, shift, shuffle, foldAway, foldOver, dye, MOTION } from "./motion.js";
 import { editInPlace, palette } from "./edit.js";
 import { noteUndo, paintDock, paintStatus } from "./bar.js";
+import { openSheet, confirmSheet } from "./sheets.js";
 
 const SETTLE_MS = 1500;
 
@@ -273,12 +274,109 @@ function renameSection(id, name) {
   announce(t("Renamed section to {x}", { x: name }));
   act(t("renaming section {x}", { x: q(info.name || t("Untitled section")) }), [["#" + id, "name", name, implied(id, "name")]], { leaving: true });
 }
-// A section can only be deleted once it has nothing to tick, and the last one stays.
-const canDelete = id => sections.length > 1 && !items.some(i => i.section === id && inList(i));
+// A section can be deleted while another stays; what's still to tick in it goes with it.
+const toTick = id => items.filter(i => i.section === id && !i.checked);
+
+/* ---------- A name as it's typed ---------- */
+
+// A name being typed, in a section's sheet or the list's settings, shows at once where the
+// name is, before it's kept as one change: key is LIST or a section's "#id", text null once
+// it's kept, or while the field is empty, which shows the name it had.
+let naming = null;
+const shownName = (key, name) => (naming && naming.key === key ? naming.text : name);
+export function previewName(key, text) {
+  naming = text ? { key, text } : null;
+  if (key === LIST) {
+    const name = shownName(LIST, store.listName() || "");
+    if (state.editing !== LIST) $("#list-name").textContent = name;
+    document.title = name || "Panier";
+  } else {
+    const sh = shells[key.slice(1)], info = sectionInfo.get(key.slice(1));
+    if (sh && info) sh.name.textContent = shownName(key, info.name);
+  }
+}
+
+/* ---------- A section's own sheet ---------- */
+
+// Edit, on a section's heading, opens its sheet over the list: its name at the top, written
+// as the heading is and typed there, its colours with the chosen one named, and deleting
+// it. Both apply at once, there and behind it: a colour as it's tapped, the name as it's
+// typed, kept as one change as you leave its field, with Enter, Done, or closing the sheet,
+// Escape included; Undo is the way back. The keyboard comes up only when its field is
+// tapped, unless the section has no name yet. Another phone's changes show in it as they
+// come; deleted there, or the list closed, it closes.
+let sheetSec = null;
+function openSection(id) {
+  if (readOnly() || !sectionInfo.has(id)) return;
+  sheetSec = id;
+  const field = $("#section-rename");
+  field.value = sectionInfo.get(id).name || "";
+  paintSection();
+  openSheet($("#section-sheet"));
+  if (!sectionInfo.get(id).name) field.focus();
+}
+function paintSection() {
+  const dlg = $("#section-sheet"), id = sheetSec, info = id && sectionInfo.get(id);
+  if (!dlg.open && !id) return;
+  if (!info || readOnly()) { if (dlg.open) dlg.close(); return; }
+  const called = info.name || t("Untitled section"), field = $("#section-rename");
+  dlg.setAttribute("aria-label", called);
+  dlg.style.setProperty("--sec", "var(--" + info.color + ")");
+  dlg.dataset.color = info.color;
+  if (document.activeElement !== field) field.value = info.name || "";
+  field.placeholder = called; // emptied, it says the name it keeps
+  // The colours are drawn again only when what they show changes, so the cursor stays on them.
+  const colours = $("#section-colours"), drawn = called + "\n" + info.color;
+  if (colours.dataset.drawn !== drawn) {
+    colours.dataset.drawn = drawn;
+    colours.replaceChildren(palette(called, COLORS, info.color, (c, label) => recolour(id, c, label)));
+  }
+  $("#section-colour").textContent = t("Colour: {x}", { x: t((COLORS.find(([c]) => c === info.color) || [, "Ink"])[1]) });
+  const n = toTick(id).length;
+  $("#section-delete").closest("li").hidden = sections.length < 2; // the last one stays
+  $("#section-delete-what").textContent = n ? plural(n, "With {n} item still to tick", "With {n} items still to tick") : t("Undo brings it back");
+}
+// The name typed shows as it's typed, and is kept, as one change, as its field is left;
+// left empty, it goes back to what it was. The name kept shows at once, in the heading
+// and the field, though the redraw that writes it from the list waits for the tap to end.
+function keepName() {
+  const field = $("#section-rename"), id = sheetSec, info = id && sectionInfo.get(id);
+  if (!info) return;
+  const typed = clean(field.value, MAX_SECTION), kept = typed || info.name;
+  if (kept !== info.name) renameSection(id, kept);
+  previewName("#" + id, kept || null);
+  naming = null;
+  field.value = kept || "";
+}
+$("#section-rename").addEventListener("input", e => {
+  if (sectionInfo.has(sheetSec)) previewName("#" + sheetSec, clean(e.target.value, MAX_SECTION) || null);
+});
+$("#section-rename").addEventListener("change", keepName);
+$("#section-rename").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); keepName(); $("#section-sheet").close(); }
+});
+$("#section-done").addEventListener("click", () => $("#section-sheet").close());
+$("#section-sheet").addEventListener("close", () => { keepName(); sheetSec = null; });
+// With items still to tick, it asks first, over its sheet, saying what goes with it.
+$("#section-delete").addEventListener("click", () => {
+  const id = sheetSec, left = toTick(id);
+  const go = () => { $("#confirm").close(); $("#section-sheet").close(); deleteSection(id); };
+  if (!left.length) return go();
+  confirmSheet({
+    title: t("Delete {x}?", { x: q(nameOf(id)) }),
+    text: left.length === 1 ? t("{x} goes with it. Undo brings both back.", { x: q(left[0].text) })
+      : t("Its {n} items still to tick go with it. Undo brings them all back.", { n: left.length }),
+    ok: t("Delete"),
+    run: go,
+  });
+});
+// Its items still to tick go with it, in the same change, so one Undo brings them all
+// back; the cursor goes to the section that takes its place.
 function deleteSection(id) {
-  const name = nameOf(id);
+  const name = nameOf(id), at = sections.findIndex(s => s.id === id), next = sections[at + 1] || sections[at - 1];
   announce(t("Deleted section {x}", { x: name }));
-  act(t("deleting section {x}", { x: q(name) }), [["#" + id, "deleted", true, false]], { note: name });
+  act(t("deleting section {x}", { x: q(name) }), [...toTick(id).map(i => [i.id, "deleted", true]), ["#" + id, "deleted", true, false]],
+    { note: name, focusKey: next && "fold-" + next.id });
 }
 
 /* ---------- Editing ---------- */
@@ -370,16 +468,6 @@ function joinItem(id, text) {
   if (span) editItem(span, prev.id, null, null, prev.text.length + glue.length);
 }
 
-function editSection(span, id, x, y) {
-  if (readOnly()) return;
-  const orig = sectionInfo.get(id).name; // the one without a name starts empty
-  edit(span, {
-    key: "#" + id, row: span.closest(".sec-head"), orig, max: MAX_SECTION, x, y,
-    below: palette(orig, COLORS, colorOf(id), (c, label) => recolour(id, c, label)),
-    onDelete: canDelete(id) ? () => deleteSection(id) : null, deleteLabel: t("Delete section {x}", { x: orig }),
-    onSave: name => renameSection(id, name),
-  });
-}
 // A new list without a name is named first, where its name goes, as a section's is
 // renamed, its colour chosen under it; named with Enter, the cursor goes on to its first
 // Add item, ready to write on. Later, it's renamed in its settings.
@@ -517,33 +605,30 @@ function buildShell(id) {
     escape: () => (ui.sugSec === id ? closeSug() : clearAdd(id)),
   });
   const sug = h("div", { class: "sug", id: "sug-" + id, role: "grid", "aria-label": t("Ticked before"), hidden: true });
-  const name = h("span", { class: "sec-name", id: "h-" + id, role: "button", tabindex: "0", dataset: { fk: "name-" + id, placeholder: t("Untitled section") } });
-  name.addEventListener("click", e => {
-    if (ui.folded.has(id)) return; // folded, it opens instead (below)
-    if (state.suppressClick) { state.suppressClick = false; return; }
-    if (state.editing !== "#" + id) editSection(name, id, e.clientX, e.clientY);
-  });
-  name.addEventListener("keydown", e => {
-    if (state.editing === "#" + id || ui.folded.has(id)) return;
-    if (e.key === "Enter" || e.key === " " || e.key === "F2") { e.preventDefault(); editSection(name, id); }
-    else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveSection(id, e.key === "ArrowUp" ? -1 : 1); }
+  // A section's name is only words: a stray tap on it changes nothing. Edit, at the end of
+  // its heading, opens its own sheet, where it's renamed, recoloured or deleted.
+  const name = h("span", { class: "sec-name", id: "h-" + id, dataset: { placeholder: t("Untitled section") } });
+  const editBtn = h("button", { type: "button", class: "linkbtn sec-edit", dataset: { fk: "edit-" + id } }, t("Edit"));
+  editBtn.addEventListener("click", () => {
+    if (state.suppressClick) { state.suppressClick = false; return; } // the end of a drag
+    openSection(id);
   });
   // Folded, on this phone, a section shows its heading and, under it, what's left in it.
   // The chevron, first, where the tick boxes are, in the section's colour, folds and
-  // unfolds it. Folded, a press anywhere on it opens it: its name and colour change only
-  // once it's open, and the chevron is its one control, from a keyboard too.
+  // unfolds it, and from a keyboard, Alt+↑ and Alt+↓ on it move the section. Folded, a
+  // press anywhere on it opens it, and Edit waits until it's open.
   const chev = icon("chev");
   chev.classList.add("chev");
-  const fold = h("button", { type: "button", class: "fold-sec", "aria-controls": "items-" + id }, chev);
+  const fold = h("button", { type: "button", class: "fold-sec", "aria-controls": "items-" + id, dataset: { fk: "fold-" + id } }, chev);
   fold.addEventListener("click", () => {
     if (state.suppressClick) { state.suppressClick = false; return; }
     foldSection(id, !ui.folded.has(id));
   });
-  fold.addEventListener("keydown", e => { // folded, the name can't be reached: the section moves from here
+  fold.addEventListener("keydown", e => {
     if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveSection(id, e.key === "ArrowUp" ? -1 : 1); }
   });
   const left = h("p", { class: "sec-left" });
-  const head = h("h2", { class: "sec-head" }, fold, name);
+  const head = h("h2", { class: "sec-head" }, fold, name, editBtn);
   const el = h("section", { class: "sec", "data-sec": id, "aria-labelledby": "h-" + id }, head, left, ul, sug, form);
   el.addEventListener("click", e => {
     if (!ui.folded.has(id) || e.target.closest(".fold-sec")) return;
@@ -582,7 +667,7 @@ function buildShell(id) {
     e.preventDefault();
     paintSug(id, ui.sug);
   });
-  const sh = { el, ul, input, form, sug, name, fold, left };
+  const sh = { el, ul, input, form, sug, name, fold, edit: editBtn, left };
   return sh;
 }
 function syncShells() {
@@ -594,7 +679,8 @@ function syncShells() {
     const sh = shells[s.id] || (shells[s.id] = buildShell(s.id));
     sh.el.style.setProperty("--sec", "var(--" + s.color + ")");
     if (sh.el.dataset.color !== s.color) sh.el.dataset.color = s.color;
-    if (state.editing !== "#" + s.id && sh.name.textContent !== s.name) sh.name.textContent = s.name;
+    const shown = shownName("#" + s.id, s.name);
+    if (sh.name.textContent !== shown) sh.name.textContent = shown;
     // A section without a name, alone, shows no heading: its items sit under the list's
     // name. Beside others, it has one like theirs, which says so, to be named; it stays first.
     const plain = !s.name && sections.length === 1, called = s.name || t("Untitled section");
@@ -605,9 +691,8 @@ function syncShells() {
     sh.fold.setAttribute("aria-expanded", String(!folded));
     sh.fold.setAttribute("aria-label", called);
     if (!plain) sh.el.setAttribute("aria-labelledby", "h-" + s.id); else sh.el.removeAttribute("aria-labelledby");
-    sh.name.setAttribute("aria-label", readOnly() || folded ? called : t("{x}, rename", { x: called }));
-    if (folded) { sh.name.removeAttribute("role"); sh.name.removeAttribute("tabindex"); } // the chevron opens it
-    else { sh.name.setAttribute("role", "button"); sh.name.setAttribute("tabindex", "0"); }
+    sh.edit.setAttribute("aria-label", t("Edit {x}", { x: called }));
+    sh.edit.hidden = readOnly();
     sh.input.setAttribute("aria-label", s.name ? t("Add item to {x}", { x: s.name }) : t("Add item"));
     if (list.children[i] !== sh.el) list.insertBefore(sh.el, list.children[i] || null);
   });
@@ -838,14 +923,14 @@ function moveSection(id, dir) {
   if (j < 0 || j >= order.length || !sections[i].name || !sections[j].name) return; // the section without a name stays first
   [order[i], order[j]] = [order[j], order[i]];
   announce(t(dir < 0 ? "{x} moved up" : "{x} moved down", { x: nameOf(id) }));
-  act(t("moving section {x}", { x: q(nameOf(id)) }), orderOps(order), { focusKey: "name-" + id });
+  act(t("moving section {x}", { x: q(nameOf(id)) }), orderOps(order), { focusKey: "fold-" + id });
 }
 
 /* ---------- Render ---------- */
 
 function render() {
   if (state.view !== "list" || !store.current()) return; // the lists page shows; the list draws when it's back
-  const name = store.listName() || "", title = $("#list-name"); // without one, it says so (app.css)
+  const name = shownName(LIST, store.listName() || ""), title = $("#list-name"); // without one, it says so (app.css)
   if (state.editing !== LIST && title.textContent !== name) title.textContent = name;
   document.title = name || "Panier";
   wasReadOnly = readOnly();
@@ -853,6 +938,7 @@ function render() {
   window.panierList(listColor());
   computeSections();
   syncShells();
+  paintSection();
   // What the other phones changed is tinted where it is, without scrolling to it.
   const tint = store.takeFresh();
   if (flashId && !flashQuiet) tint.add(flashId);

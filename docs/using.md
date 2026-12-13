@@ -40,7 +40,7 @@ The list is written on the page itself, like paper: one left edge, ruled lines b
 
 *Settings*, at the top right of a list, turns to a page of the list's own, on its paper. What's there is the same for everyone on the list. The arrow at its top left, Escape or the back gesture go back to the list.
 
-- **Name and colour.** Emptying the name puts the old one back.
+- **Name and colour.** Both apply at once: the name shows as you type it, and is kept as one change as you leave its field or the page. Emptying it puts the old one back.
 - **Ticked items stay in view** a day, a week, a month, or always: a week to start with. Nothing is deleted: older ticked items leave the ticked group but are still suggested as you type, and still exported.
 - **People:** who's on the list, and *Add someone*.
 - **Data:** the room the list takes on this phone, *Export the list*, and the ways to delete it, each saying what it does: *Delete from this phone* and *Delete for everyone* when someone else has it, or *Delete the list*.
@@ -49,13 +49,13 @@ The share sheet and the question before deleting open over the settings, and clo
 
 ## Sections
 
-A new list is a plain sheet: its items sit under its name, with no heading. *Add a section* adds headings when they help. The items already there stay first, under a heading of their own that quietly says *Untitled section*; tap it to name it. Once there are sections, nothing new goes outside one: when nothing is left to tick in the part without a name, it goes, and an item put back brings it back.
+A new list is a plain sheet: its items sit under its name, with no heading. *Add a section* adds headings when they help. The items already there stay first, under a heading of their own that quietly says *Untitled section*; its *Edit* names it. Once there are sections, nothing new goes outside one: when nothing is left to tick in the part without a name, it goes, and an item put back brings it back.
 
-- **Rename** a section by tapping its name, while it's open. Every phone sees the new name. Emptying the name and leaving puts the old one back.
+- **Edit**, quiet at the end of a section's heading, opens the section's own sheet over the list: its name, its colours, and deleting it. A tap on the name itself changes nothing, so a stray tap is harmless. At the top of the sheet, under *Name*, the name is written as the heading is, in the section's colour on a line of it, and it's typed there: the line thickens as you type, as it does on the list. The keyboard comes up only when you tap it, or at once for an *Untitled section*, there to be named. Nothing needs saving: both apply at once, there and behind it, the colour as you tap it, the name as you type it. The name is kept as one change when you leave its field, press Enter, tap *Done* or close the sheet, Escape included: the other phones get the finished name, and one Undo brings back the old one. A name left empty goes back to what it was, and says so, quietly, while it's empty. A folded section shows no *Edit* until it's open.
 - **Fold** a section with the chevron at the start of its heading, where the tick boxes are, in the section's colour: it shows only its name, and under it what's left to tick. A press anywhere on it opens it again; its name and colour can't be changed while it's folded. It folds on this phone only, and stays folded when the app opens again. Moving an item into it with the keyboard opens it, so the item stays in view.
-- **Colour.** While you rename a section, its colours show under the name: ink and eight hues. A tap recolours it, the new colour spreading over it, as it does over the list's paper. Its name is written in a deep shade of the colour above a line of the colour, its tick boxes in the colour, its items in ink that leans a little towards it, and its *Add item* row in a deep shade (grey for ink, so it doesn't pass for an item).
+- **Colour.** In a section's sheet, its colours show under its name: ink and eight hues, the one chosen named under them, on one row, or two on a narrow screen or with large text. A tap recolours it, the new colour spreading over it, as it does over the list's paper. Its name is written in a deep shade of the colour above a line of the colour, its tick boxes in the colour, its items in ink that leans a little towards it, and its *Add item* row in a deep shade (grey for ink, so it doesn't pass for an item).
 - **Add a section** with *Add a section*, below the last one. It gets the first colour not used yet. Enter or `+` adds it, the cross clears what you typed, and the cursor then moves to its *Add item* row.
-- **Delete** a section once nothing is left to tick in it: while you rename it, a cross appears. If the other phone adds an item to a section you deleted meanwhile, the section comes back with it.
+- **Delete** a section in its sheet, with *Delete the section*. What's still to tick in it goes with it: the row says how many, and the app asks first, naming the item, or how many. One Undo brings it all back. The last section stays. If the other phone adds an item to a section you deleted meanwhile, the section comes back with it.
 
 ## Adding items
 
@@ -177,9 +177,9 @@ Each takes 0.15 s to give feedback, 0.24 s to arrive or 0.32 s to move, a little
 | Key | Does |
 | --- | --- |
 | Space | ticks or unticks the item |
-| Enter or F2 | edits the item, or renames the section |
+| Enter or F2 | edits the item |
 | Delete | deletes the item |
-| Alt+↑, Alt+↓ | moves the item, into the next section at the ends; on a section's name, or its chevron when folded, moves the section |
+| Alt+↑, Alt+↓ | moves the item, into the next section at the ends; on a section's chevron, moves the section |
 | Ctrl+Z, Ctrl+Shift+Z | undo, redo |
 
 In suggestions, ↓ and ↑ choose one, → moves to its ×, Enter picks it and Shift+Delete removes it.
