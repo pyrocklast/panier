@@ -49,13 +49,13 @@ The share sheet and the question before deleting open over the settings, and clo
 
 ## Sections
 
-A new list is a plain sheet: its items sit under its name, with no heading. *Add a section* adds headings when they help. The items already there stay first, under a heading of their own that quietly says *Untitled section*; tap it to name it. Once there are sections, nothing new goes outside one: when nothing is left to tick in the part without a name, it goes, and an item put back brings it back.
+A new list is a plain sheet: its items sit under its name, with no heading. *Add a section* adds headings when they help. The items already there stay first, under a heading of their own that quietly says *Untitled section*; its *Edit* names it. Once there are sections, nothing new goes outside one: when nothing is left to tick in the part without a name, it goes, and an item put back brings it back.
 
-- **Rename** a section by tapping its name, while it's open. Every phone sees the new name. Emptying the name and leaving puts the old one back.
+- **Edit**, quiet at the end of a section's heading, opens the section's own sheet over the list: its name, its colours, and deleting it. A tap on the name itself changes nothing, so a stray tap is harmless. The keyboard comes up only when you tap the name's field, or at once for an *Untitled section*, there to be named. Nothing needs saving: a colour applies as you tap it, and the name as you leave its field, press Enter or tap *Done*. Every phone sees the change. A name left empty goes back to what it was; Escape leaves what you typed. A folded section shows no *Edit* until it's open.
 - **Fold** a section with the chevron at the start of its heading, where the tick boxes are, in the section's colour: it shows only its name, and under it what's left to tick. A press anywhere on it opens it again; its name and colour can't be changed while it's folded. It folds on this phone only, and stays folded when the app opens again. Moving an item into it with the keyboard opens it, so the item stays in view.
-- **Colour.** While you rename a section, its colours show under the name: ink and eight hues. A tap recolours it, the new colour spreading over it, as it does over the list's paper. Its name is written in a deep shade of the colour above a line of the colour, its tick boxes in the colour, its items in ink that leans a little towards it, and its *Add item* row in a deep shade (grey for ink, so it doesn't pass for an item).
+- **Colour.** In a section's sheet, its colours show under its name: ink and eight hues, the one chosen named under them. A tap recolours it, the new colour spreading over it, as it does over the list's paper. Its name is written in a deep shade of the colour above a line of the colour, its tick boxes in the colour, its items in ink that leans a little towards it, and its *Add item* row in a deep shade (grey for ink, so it doesn't pass for an item).
 - **Add a section** with *Add a section*, below the last one. It gets the first colour not used yet. Enter or `+` adds it, the cross clears what you typed, and the cursor then moves to its *Add item* row.
-- **Delete** a section once nothing is left to tick in it: while you rename it, a cross appears. If the other phone adds an item to a section you deleted meanwhile, the section comes back with it.
+- **Delete** a section in its sheet, once nothing is left to tick in it; until then, *Delete the section* is grey and says when. Undo brings it back. If the other phone adds an item to a section you deleted meanwhile, the section comes back with it.
 
 ## Adding items
 
@@ -177,9 +177,9 @@ Each takes 0.15 s to give feedback, 0.24 s to arrive or 0.32 s to move, a little
 | Key | Does |
 | --- | --- |
 | Space | ticks or unticks the item |
-| Enter or F2 | edits the item, or renames the section |
+| Enter or F2 | edits the item |
 | Delete | deletes the item |
-| Alt+↑, Alt+↓ | moves the item, into the next section at the ends; on a section's name, or its chevron when folded, moves the section |
+| Alt+↑, Alt+↓ | moves the item, into the next section at the ends; on a section's chevron, moves the section |
 | Ctrl+Z, Ctrl+Shift+Z | undo, redo |
 
 In suggestions, ↓ and ↑ choose one, → moves to its ×, Enter picks it and Shift+Delete removes it.

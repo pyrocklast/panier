@@ -141,13 +141,20 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
   margin: 0; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; font-size: inherit;
   background: linear-gradient(var(--sec), var(--sec)) left bottom / 100% 1px no-repeat; /* a rule in its colour */
 }
-.sec-name {
-  flex: 1; min-width: 0; padding: 12px 0; font-weight: 700; overflow-wrap: anywhere; cursor: text; outline: none;
-}
+.sec-name { flex: 1; min-width: 0; padding: 12px 0; font-weight: 700; overflow-wrap: anywhere; }
+/* Edit, quiet at the end of a heading, opens the section's own sheet (list.js); folded, it
+   waits until the section is open, and a closed list has none */
+.sec-edit { flex: none; margin-right: -8px; font-weight: 400; }
+.sec.folded .sec-edit { display: none; }
+/* Its sheet: the chosen colour named under the colours; deleting, until it can, in grey,
+   its words saying when */
+#section-colour { margin: 4px 0 0; }
+#section-sheet .rows { margin-top: 12px; }
+.row.danger[aria-disabled="true"] { cursor: default; }
+.row.danger[aria-disabled="true"] > :first-child { color: var(--muted); }
 /* A section's name is written in a deep tone of its colour, so its boxes belong to it; deep
    enough for 7:1 on every paper, the rule under it carrying the colour at full strength */
 .sec[data-color]:not([data-color="ess"]) .sec-name { color: light-dark(oklch(0.32 0.090 var(--h)), oklch(0.91 0.070 var(--h))); }
-.sec-head .bin { width: 44px; height: 44px; margin-right: -12px; }
 /* Folded on this phone: the heading, and under it what's left, across the whole width,
    the whole of it to tap open. The chevron comes first, over the tick boxes, in the
    section's colour, and stays there while the name is renamed. */
@@ -222,7 +229,7 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
 :is(.list-name, .sec-name, .text):focus-visible:not(.editing) { box-shadow: inset 0 0 0 2px var(--ink); border-radius: 8px; padding-inline: 8px; margin-inline: -8px; }
 /* Edited, a name or an item is written on a line, as Add item is: in its section's
    colour, the list's name in its own */
-:is(.list-name, .sec-name, .text).editing { cursor: text; -webkit-user-select: text; user-select: text; box-shadow: inset 0 -2px 0 var(--sec, currentColor); }
+:is(.list-name, .text).editing { cursor: text; -webkit-user-select: text; user-select: text; box-shadow: inset 0 -2px 0 var(--sec, currentColor); }
 .qty { margin-right: 0.15em; font-weight: 700; font-variant-numeric: tabular-nums; } /* a quantity, a little apart */
 .item.done .text { color: var(--muted); }
 .item.done .text.editing { color: var(--ink); }
@@ -398,7 +405,7 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
 /* A closed list, or one from a newer Panier, is only read: nothing to add, edit, move or
    tick, and its boxes say so, faint */
 #app.readonly :is(.add, .add-sec) { display: none; }
-#app.readonly :is(.text, .sec-name, .boxcell) { cursor: default; }
+#app.readonly :is(.text, .boxcell) { cursor: default; }
 #app.readonly .box { border-color: color-mix(in oklab, var(--sec) 30%, var(--bg)); }
 #app.readonly .chk:checked + .box { opacity: 0.5; }
 
