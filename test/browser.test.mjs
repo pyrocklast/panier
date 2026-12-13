@@ -1734,7 +1734,7 @@ test("in French when the phone is in French", async () => {
   assert.equal(await a.locator("#section-delete-what").innerText(), "Avec l’article qu’il reste à cocher");
   await a.click("#section-delete");
   assert.equal(await a.locator("#confirm-title").innerText(), `Supprimer «${nb}Essentiels${nb}»${nb}?`);
-  assert.equal(await a.locator("#confirm-text").innerText(), `L’article «${nb}2 lait${nb}» sera supprimé aussi. Vous pourrez revenir en arrière.`, "not Annuler, which is Cancel here too");
+  assert.equal(await a.locator("#confirm-text").innerText(), `L’article «${nb}2 lait${nb}» sera aussi supprimé. Vous pourrez revenir en arrière.`, "not Annuler, which is Cancel here too");
   assert.equal(await a.locator("#confirm-cancel").innerText(), "Annuler");
   await a.click("#confirm-cancel");
   await t.close();

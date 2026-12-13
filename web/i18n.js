@@ -161,8 +161,8 @@ const FR = {
   "Delete the section": "Supprimer la section",
   "With {n} items still to tick": ["Avec l’article qu’il reste à cocher", "Avec les {n} articles qu’il reste à cocher"],
   "Undo brings it back": "Vous pourrez revenir en arrière", // not Annuler, the word for Cancel too
-  "{x} goes with it. Undo brings both back.": "L’article {x} sera supprimé aussi. Vous pourrez revenir en arrière.",
-  "Its {n} items still to tick go with it. Undo brings them all back.": "Ses {n} articles qu’il reste à cocher seront supprimés aussi. Vous pourrez revenir en arrière.",
+  "{x} goes with it. Undo brings both back.": "L’article {x} sera aussi supprimé. Vous pourrez revenir en arrière.",
+  "Its {n} items still to tick go with it. Undo brings them all back.": "Les {n} articles qu’il reste à cocher seront aussi supprimés. Vous pourrez revenir en arrière.",
   "Done": "OK",
   "Added section {x}": "Section ajoutée" + nb + ": {x}",
   "Renamed section to {x}": "Section renommée en {x}",
