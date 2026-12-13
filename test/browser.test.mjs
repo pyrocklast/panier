@@ -117,6 +117,9 @@ const shown = (pg, css) => pg.evaluate(css => { const c = document.createElement
 const paperOf = async pg => shown(pg, await pg.evaluate(() => getComputedStyle(document.body).backgroundColor));
 const rgbText = c => `rgb(${c.join(",")})`;
 const spread = c => Math.max(...c) - Math.min(...c); // how coloured, rather than grey
+// History has caught up with what's shown, with no step left to take back (sheets.js): a
+// reload or a link opened before then would be cut short by the step.
+const settled = pg => eventually(() => pg.evaluate(() => !(history.state && Array.isArray(history.state.path) && history.state.path.length)));
 async function offline(ctx, pg) { await ctx.setOffline(true); await pg.evaluate(() => dispatchEvent(new Event("offline"))); }
 async function online(ctx, pg) { await ctx.setOffline(false); await pg.evaluate(() => dispatchEvent(new Event("online"))); }
 async function renameSection(pg, from, to) {
@@ -2364,6 +2367,7 @@ test("deleting a list from one phone takes that phone off it for the others, aft
   assert.equal(await onServer(a, t.key), "200", "it stays on the server, for them");
 
   // Back with the link, then offline: what it adds, and that it leaves, wait until it's back.
+  assert.ok(await settled(b));
   await b.goto(BASE + "/#k=" + t.key);
   await b.locator("#app").waitFor();
   assert.ok(await eventually(async () => (await members(a)).length === 2), "its link puts the phone back on the list");
@@ -2375,6 +2379,7 @@ test("deleting a list from one phone takes that phone off it for the others, aft
   await b.click("#confirm-ok");
   await b.locator("#lists").waitFor();
   assert.equal((await index(b)).leaving.length, 1, "what it has to send waits, out of sight");
+  assert.ok(await settled(b));
   await t.B.setOffline(false);
   await b.reload(); // closed meanwhile: it goes as the app opens again
   await b.locator("#lists").waitFor();
@@ -2399,6 +2404,7 @@ test("deleting a list nobody else has closes it on the server, unless someone jo
   await holdOk(a);
   await a.locator("#lists").waitFor();
   assert.equal((await index(a)).leaving.length, 1, "offline, its closing waits");
+  assert.ok(await settled(b));
   await b.goto(BASE + "/#k=" + t.key);
   await b.locator("#app").waitFor();
   assert.ok(await eventually(async () => (await members(b)).length === 2), "someone joins meanwhile");
