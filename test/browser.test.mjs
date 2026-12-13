@@ -489,7 +489,7 @@ test("the server stores no item names", { skip: !process.env.STORE }, async () =
   await t.close();
 });
 
-test("sections can be renamed, added, and deleted once empty", async () => {
+test("sections can be renamed, added, and deleted, with what's left to tick in them after a question", async () => {
   const t = await pair();
   const { a, b } = t;
   assert.deepEqual(await names(a), ["Essentials", "Look out for", "Long term"]);
@@ -510,11 +510,27 @@ test("sections can be renamed, added, and deleted once empty", async () => {
   assert.ok(await eventually(async () => (await texts(b, "Fruit & Veg")).join() === "Apples"));
 
   await editSection(a, "Long term");
-  assert.equal(await a.getAttribute("#section-delete", "aria-disabled"), "true", "it can't be deleted while it has items to tick");
-  assert.equal(await a.locator("#section-delete-what").innerText(), "Once nothing is left to tick in it", "and says when it can");
-  await a.click("#section-delete", { force: true });
-  assert.equal(await a.locator("#section-sheet").evaluate(d => d.open), true, "a tap on it does nothing");
-  await a.keyboard.press("Escape");
+  assert.equal(await a.locator("#section-delete-what").innerText(), "With 1 item still to tick", "deleting says what's still to tick in it");
+  await a.click("#section-delete");
+  await a.locator("#confirm[open]").waitFor();
+  assert.equal(await a.locator("#confirm-title").innerText(), "Delete “Long term”?", "and asks first");
+  assert.equal(await a.locator("#confirm-text").innerText(), "“Bike lights” goes with it. Undo brings both back.", "naming what goes with it");
+  assert.equal(await a.locator("#confirm-more").isVisible(), false, "a tap, not a hold: Undo brings it back");
+  await a.click("#confirm-cancel");
+  assert.equal(await a.locator("#section-sheet").evaluate(d => d.open), true, "Cancel goes back to its sheet");
+  assert.ok((await names(a)).includes("Long term"), "with nothing deleted");
+  await add(b, "long", "Pump");
+  assert.ok(await eventually(async () => (await a.locator("#section-delete-what").innerText()) === "With 2 items still to tick"), "counting what the other phone adds");
+  await a.click("#section-delete");
+  assert.equal(await a.locator("#confirm-text").innerText(), "Its 2 items still to tick go with it. Undo brings them all back.");
+  await a.click("#confirm-ok");
+  assert.equal(await a.locator("dialog[open]").count(), 0, "deleting closes the question and the sheet");
+  assert.ok(await eventually(async () => !(await names(b)).includes("Long term")), "the section goes, on both phones");
+  assert.deepEqual(await names(a), ["Essentials", "Look out for", "Fruit & Veg"]);
+  assert.equal(await a.locator("#list .item", { hasText: /Bike lights|Pump/ }).count(), 0, "its items with it");
+  assert.equal(await a.evaluate(() => document.activeElement.closest(".sec")?.querySelector(".sec-name").textContent), "Fruit & Veg", "the cursor goes to the section in its place");
+  await a.click("#undo");
+  assert.ok(await eventually(async () => (await texts(b, "Long term")).join() === "Bike lights,Pump"), "one Undo brings it all back");
 
   await a.fill("#add-sec", "Drinks");
   await a.click("#add-sec-form .add-plus");
@@ -531,9 +547,10 @@ test("sections can be renamed, added, and deleted once empty", async () => {
   await a.press("#add-sec", "Enter");
   await blur(a);
   await editSection(a, "Temp");
-  assert.equal(await a.locator("#section-delete-what").innerText(), "Nothing is left to tick in it; Undo brings it back");
+  assert.equal(await a.locator("#section-delete-what").innerText(), "Undo brings it back");
   await a.click("#section-delete");
-  assert.equal(await a.locator("#section-sheet").evaluate(d => d.open), false, "deleting closes its sheet");
+  assert.equal(await a.locator("#section-sheet").evaluate(d => d.open), false, "with nothing to tick in it, deleting asks nothing and closes its sheet");
+  assert.equal(await a.locator("#confirm").evaluate(d => d.open), false);
   assert.ok(await eventually(async () => !(await names(b)).includes("Temp")), "deleting reaches the other phone");
   await a.click("#undo");
   assert.ok(await eventually(async () => (await names(b)).includes("Temp")), "undo brings it back");
@@ -1294,6 +1311,7 @@ test("a section is renamed, recoloured and deleted in its own sheet, opened by E
   assert.equal(await a.locator("#section-sheet").evaluate(d => d.open), false, "a tap on its name opens nothing");
   assert.equal(await a.locator(".editing").count(), 0, "nor starts typing");
   assert.equal(await a.getAttribute(ess + " .sec-edit", "aria-label"), "Edit Essentials", "Edit says which");
+  assert.ok((await a.locator(ess + " .sec-edit").boundingBox()).width >= 44, "and is wide enough to tap");
 
   await editSection(a, "Essentials");
   assert.equal(await a.locator("#section-title").innerText(), "Essentials");
@@ -1309,6 +1327,14 @@ test("a section is renamed, recoloured and deleted in its own sheet, opened by E
   assert.equal(await colour(a, ess + " .item"), "var(--plum)", "its tick boxes follow");
   assert.equal(await a.locator("#section-colour").innerText(), "Colour: Plum");
   assert.equal(await a.getAttribute('#section-colours .swatch[aria-pressed="true"]', "aria-label"), "Plum");
+  const ink = (pg, sel) => pg.evaluate(s => getComputedStyle(document.querySelector(s)).color, sel);
+  assert.equal(await ink(a, "#section-title"), await ink(a, ess + " .sec-name"), "its title is written as its heading is, in its colour");
+  assert.notEqual(await ink(a, "#section-title"), await ink(a, "#section-rename"));
+  await a.setViewportSize({ width: 320, height: 640 });
+  const rows = await a.locator("#section-colours .swatch").evaluateAll(els => new Set(els.map(e => Math.round(e.getBoundingClientRect().top))).size);
+  assert.equal(rows, 2, "on a narrow screen, the colours take two rows");
+  assert.ok(await a.locator("#section-colours .swatch").evaluateAll(els => { const p = document.querySelector("#section-sheet").getBoundingClientRect(); return els.every(e => e.getBoundingClientRect().right <= p.right); }), "none cut off");
+  await a.setViewportSize({ width: 390, height: 844 });
   await a.fill("#section-rename", "Week");
   assert.equal((await names(a))[0], "Week", "the name, like the colour, changes behind it as it's typed");
   assert.equal(await a.locator("#section-title").innerText(), "Week");

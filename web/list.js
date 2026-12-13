@@ -10,7 +10,7 @@ import { whenTapEnds, bindPress, beginDrag } from "./press.js";
 import { float, landAll, snapshot, glide, fly, shift, shuffle, foldAway, foldOver, dye, MOTION } from "./motion.js";
 import { editInPlace, palette } from "./edit.js";
 import { noteUndo, paintDock, paintStatus } from "./bar.js";
-import { openSheet } from "./sheets.js";
+import { openSheet, confirmSheet } from "./sheets.js";
 
 const SETTLE_MS = 1500;
 
@@ -274,8 +274,8 @@ function renameSection(id, name) {
   announce(t("Renamed section to {x}", { x: name }));
   act(t("renaming section {x}", { x: q(info.name || t("Untitled section")) }), [["#" + id, "name", name, implied(id, "name")]], { leaving: true });
 }
-// A section can only be deleted once it has nothing to tick, and the last one stays.
-const canDelete = id => sections.length > 1 && !items.some(i => i.section === id && inList(i));
+// A section can be deleted while another stays; what's still to tick in it goes with it.
+const toTick = id => items.filter(i => i.section === id && !i.checked);
 
 /* ---------- A name as it's typed ---------- */
 
@@ -298,12 +298,13 @@ export function previewName(key, text) {
 
 /* ---------- A section's own sheet ---------- */
 
-// Edit, on a section's heading, opens its sheet over the list: its name, its colours with
-// the chosen one named, and deleting it. Both apply at once, behind it: a colour as it's
-// tapped, the name as it's typed, kept as one change as you leave its field, with Enter,
-// Done, or closing the sheet, Escape included; Undo is the way back. The keyboard comes up
-// only when its field is tapped, unless the section has no name yet. Another phone's
-// changes show in it as they come; deleted there, or the list closed, it closes.
+// Edit, on a section's heading, opens its sheet over the list: its title written as the
+// heading is, its name, its colours with the chosen one named, and deleting it. Both apply
+// at once, in its title and behind it: a colour as it's tapped, the name as it's typed,
+// kept as one change as you leave its field, with Enter, Done, or closing the sheet,
+// Escape included; Undo is the way back. The keyboard comes up only when its field is
+// tapped, unless the section has no name yet. Another phone's changes show in it as they
+// come; deleted there, or the list closed, it closes.
 let sheetSec = null;
 function openSection(id) {
   if (readOnly() || !sectionInfo.has(id)) return;
@@ -321,6 +322,7 @@ function paintSection() {
   const called = info.name || t("Untitled section"), field = $("#section-rename");
   $("#section-title").textContent = shownName("#" + id, info.name) || called;
   dlg.style.setProperty("--sec", "var(--" + info.color + ")");
+  dlg.dataset.color = info.color;
   if (document.activeElement !== field) field.value = info.name || "";
   // The colours are drawn again only when what they show changes, so the cursor stays on them.
   const colours = $("#section-colours"), drawn = called + "\n" + info.color;
@@ -329,10 +331,9 @@ function paintSection() {
     colours.replaceChildren(palette(called, COLORS, info.color, (c, label) => recolour(id, c, label)));
   }
   $("#section-colour").textContent = t("Colour: {x}", { x: t((COLORS.find(([c]) => c === info.color) || [, "Ink"])[1]) });
-  const del = $("#section-delete"), can = canDelete(id);
-  del.closest("li").hidden = sections.length < 2; // the last one stays
-  del.setAttribute("aria-disabled", String(!can));
-  $("#section-delete-what").textContent = can ? t("Nothing is left to tick in it; Undo brings it back") : t("Once nothing is left to tick in it");
+  const n = toTick(id).length;
+  $("#section-delete").closest("li").hidden = sections.length < 2; // the last one stays
+  $("#section-delete-what").textContent = n ? plural(n, "With {n} item still to tick", "With {n} items still to tick") : t("Undo brings it back");
 }
 // The name typed shows as it's typed, and is kept, as one change, as its field is left;
 // left empty, it goes back to what it was.
@@ -357,16 +358,26 @@ $("#section-rename").addEventListener("keydown", e => {
 });
 $("#section-done").addEventListener("click", () => $("#section-sheet").close());
 $("#section-sheet").addEventListener("close", () => { keepName(); sheetSec = null; });
-$("#section-delete").addEventListener("click", e => {
-  if (e.currentTarget.getAttribute("aria-disabled") === "true") return; // its words say when
-  const id = sheetSec;
-  $("#section-sheet").close();
-  deleteSection(id);
+// With items still to tick, it asks first, over its sheet, saying what goes with it.
+$("#section-delete").addEventListener("click", () => {
+  const id = sheetSec, left = toTick(id);
+  const go = () => { $("#confirm").close(); $("#section-sheet").close(); deleteSection(id); };
+  if (!left.length) return go();
+  confirmSheet({
+    title: t("Delete {x}?", { x: q(nameOf(id)) }),
+    text: left.length === 1 ? t("{x} goes with it. Undo brings both back.", { x: q(left[0].text) })
+      : t("Its {n} items still to tick go with it. Undo brings them all back.", { n: left.length }),
+    ok: t("Delete"),
+    run: go,
+  });
 });
+// Its items still to tick go with it, in the same change, so one Undo brings them all
+// back; the cursor goes to the section that takes its place.
 function deleteSection(id) {
-  const name = nameOf(id);
+  const name = nameOf(id), at = sections.findIndex(s => s.id === id), next = sections[at + 1] || sections[at - 1];
   announce(t("Deleted section {x}", { x: name }));
-  act(t("deleting section {x}", { x: q(name) }), [["#" + id, "deleted", true, false]], { note: name });
+  act(t("deleting section {x}", { x: q(name) }), [...toTick(id).map(i => [i.id, "deleted", true]), ["#" + id, "deleted", true, false]],
+    { note: name, focusKey: next && "fold-" + next.id });
 }
 
 /* ---------- Editing ---------- */

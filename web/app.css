@@ -62,15 +62,15 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 /* Where a colour applies: the list (theme.js sets data-list before the page draws), a
-   sheet on the lists page, a section */
-:is(:root[data-list="rose"], .sheet-card[data-color="rose"], .sec[data-color="rose"]) { --h: var(--h-rose); --k: var(--k-rose); }
-:is(:root[data-list="look"], .sheet-card[data-color="look"], .sec[data-color="look"]) { --h: var(--h-look); --k: var(--k-look); }
-:is(:root[data-list="olive"], .sheet-card[data-color="olive"], .sec[data-color="olive"]) { --h: var(--h-olive); --k: var(--k-olive); }
-:is(:root[data-list="green"], .sheet-card[data-color="green"], .sec[data-color="green"]) { --h: var(--h-green); --k: var(--k-green); }
-:is(:root[data-list="teal"], .sheet-card[data-color="teal"], .sec[data-color="teal"]) { --h: var(--h-teal); --k: var(--k-teal); }
-:is(:root[data-list="blue"], .sheet-card[data-color="blue"], .sec[data-color="blue"]) { --h: var(--h-blue); --k: var(--k-blue); }
-:is(:root[data-list="long"], .sheet-card[data-color="long"], .sec[data-color="long"]) { --h: var(--h-long); --k: var(--k-long); }
-:is(:root[data-list="plum"], .sheet-card[data-color="plum"], .sec[data-color="plum"]) { --h: var(--h-plum); --k: var(--k-plum); }
+   sheet on the lists page, a section, and the title of its sheet */
+:is(:root[data-list="rose"], .sheet-card[data-color="rose"], .sec[data-color="rose"], #section-sheet[data-color="rose"]) { --h: var(--h-rose); --k: var(--k-rose); }
+:is(:root[data-list="look"], .sheet-card[data-color="look"], .sec[data-color="look"], #section-sheet[data-color="look"]) { --h: var(--h-look); --k: var(--k-look); }
+:is(:root[data-list="olive"], .sheet-card[data-color="olive"], .sec[data-color="olive"], #section-sheet[data-color="olive"]) { --h: var(--h-olive); --k: var(--k-olive); }
+:is(:root[data-list="green"], .sheet-card[data-color="green"], .sec[data-color="green"], #section-sheet[data-color="green"]) { --h: var(--h-green); --k: var(--k-green); }
+:is(:root[data-list="teal"], .sheet-card[data-color="teal"], .sec[data-color="teal"], #section-sheet[data-color="teal"]) { --h: var(--h-teal); --k: var(--k-teal); }
+:is(:root[data-list="blue"], .sheet-card[data-color="blue"], .sec[data-color="blue"], #section-sheet[data-color="blue"]) { --h: var(--h-blue); --k: var(--k-blue); }
+:is(:root[data-list="long"], .sheet-card[data-color="long"], .sec[data-color="long"], #section-sheet[data-color="long"]) { --h: var(--h-long); --k: var(--k-long); }
+:is(:root[data-list="plum"], .sheet-card[data-color="plum"], .sec[data-color="plum"], #section-sheet[data-color="plum"]) { --h: var(--h-plum); --k: var(--k-plum); }
 /* A list's colour, chosen under its name while renaming it: warm paper dyed with its hue,
    the lines a deeper dye, the name in the hue's deep tone, the ink and quiet text leaning
    its way. Without one, the paper is plain. The lists page (data-view) isn't paper but
@@ -144,17 +144,17 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
 .sec-name { flex: 1; min-width: 0; padding: 12px 0; font-weight: 700; overflow-wrap: anywhere; }
 /* Edit, quiet at the end of a heading, opens the section's own sheet (list.js); folded, it
    waits until the section is open, and a closed list has none */
-.sec-edit { flex: none; margin-right: -8px; font-weight: 400; }
+.sec-edit { flex: none; min-width: 44px; margin-right: -8px; font-weight: 400; }
 .sec.folded .sec-edit { display: none; }
-/* Its sheet: the chosen colour named under the colours; deleting, until it can, in grey,
-   its words saying when */
+/* Its sheet, on the list's paper: its title written as its heading is, the name in its
+   colour over a rule in its colour, so both show there as they change; the chosen colour
+   named under the colours */
+#section-title { margin: 0 0 14px; padding-bottom: 10px; overflow-wrap: anywhere; background: linear-gradient(var(--sec), var(--sec)) left bottom / 100% 1px no-repeat; }
 #section-colour { margin: 4px 0 0; }
 #section-sheet .rows { margin-top: 12px; }
-.row.danger[aria-disabled="true"] { cursor: default; }
-.row.danger[aria-disabled="true"] > :first-child { color: var(--muted); }
 /* A section's name is written in a deep tone of its colour, so its boxes belong to it; deep
    enough for 7:1 on every paper, the rule under it carrying the colour at full strength */
-.sec[data-color]:not([data-color="ess"]) .sec-name { color: light-dark(oklch(0.32 0.090 var(--h)), oklch(0.91 0.070 var(--h))); }
+:is(.sec[data-color]:not([data-color="ess"]) .sec-name, #section-sheet[data-color]:not([data-color="ess"]) #section-title) { color: light-dark(oklch(0.32 0.090 var(--h)), oklch(0.91 0.070 var(--h))); }
 /* Folded on this phone: the heading, and under it what's left, across the whole width,
    the whole of it to tap open. The chevron comes first, over the tick boxes, in the
    section's colour, and stays there while the name is renamed. */
@@ -174,9 +174,11 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
    others; a new list asks for one */
 :is(.list-name, .sec-name):empty::before { content: attr(data-placeholder); color: var(--muted); font-weight: 400; }
 /* Colours to choose from: under a name being edited, opening like a drawer (motion.js),
-   or in a list's settings */
-.palette { display: flex; padding: 2px 0 8px; margin-left: -10px; overflow: clip; }
-.swatch { flex: 0 1 44px; min-width: 32px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+   in a list's settings, or in a section's sheet. On one row while there's room, each up
+   to 44px wide, down to 32px; on a narrow screen, or with large text, the rest go on a
+   second row. */
+.palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(32px, 1fr)); max-width: calc(9 * 44px); padding: 2px 0 8px; margin-left: -10px; overflow: clip; /* opening as a drawer */ }
+.swatch { height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
 .swatch::before { content: ""; width: 22px; height: 22px; border-radius: 50%; background: var(--c); }
 .swatch[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--c); }
 .swatch:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; border-radius: 12px; }
