@@ -62,7 +62,7 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 /* Where a colour applies: the list (theme.js sets data-list before the page draws), a
-   sheet on the lists page, a section, and the title of its sheet */
+   sheet on the lists page, a section, and the name at the top of its sheet */
 :is(:root[data-list="rose"], .sheet-card[data-color="rose"], .sec[data-color="rose"], #section-sheet[data-color="rose"]) { --h: var(--h-rose); --k: var(--k-rose); }
 :is(:root[data-list="look"], .sheet-card[data-color="look"], .sec[data-color="look"], #section-sheet[data-color="look"]) { --h: var(--h-look); --k: var(--k-look); }
 :is(:root[data-list="olive"], .sheet-card[data-color="olive"], .sec[data-color="olive"], #section-sheet[data-color="olive"]) { --h: var(--h-olive); --k: var(--k-olive); }
@@ -146,15 +146,23 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
    waits until the section is open, and a closed list has none */
 .sec-edit { flex: none; min-width: 44px; margin-right: -8px; font-weight: 400; }
 .sec.folded .sec-edit { display: none; }
-/* Its sheet, on the list's paper: its title written as its heading is, the name in its
-   colour over a rule in its colour, so both show there as they change; the chosen colour
-   named under the colours */
-#section-title { margin: 0 0 14px; padding-bottom: 10px; overflow-wrap: anywhere; background: linear-gradient(var(--sec), var(--sec)) left bottom / 100% 1px no-repeat; }
+/* Its sheet, on the list's paper: at the top, its name, under the word Name, typed where
+   it's written as its heading is, in its colour on a line of its colour, so the name and
+   the colour show there as they change; typing, the line thickens, as on the list. Emptied,
+   it says quietly the name it keeps. The chosen colour is named under the colours. */
+#section-sheet .field { gap: 2px; }
+#section-rename {
+  height: auto; min-height: 44px; padding: 4px 0 10px; border-radius: 0; font-size: 1.25rem; font-weight: 700; caret-color: var(--sec);
+  background: linear-gradient(var(--sec), var(--sec)) left bottom / 100% 1px no-repeat;
+}
+#section-rename:focus { outline: none; background-size: 100% 2px; }
+#section-rename::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
+#section-colours { margin-top: 10px; }
 #section-colour { margin: 4px 0 0; }
 #section-sheet .rows { margin-top: 12px; }
 /* A section's name is written in a deep tone of its colour, so its boxes belong to it; deep
    enough for 7:1 on every paper, the rule under it carrying the colour at full strength */
-:is(.sec[data-color]:not([data-color="ess"]) .sec-name, #section-sheet[data-color]:not([data-color="ess"]) #section-title) { color: light-dark(oklch(0.32 0.090 var(--h)), oklch(0.91 0.070 var(--h))); }
+:is(.sec[data-color]:not([data-color="ess"]) .sec-name, #section-sheet[data-color]:not([data-color="ess"]) #section-rename) { color: light-dark(oklch(0.32 0.090 var(--h)), oklch(0.91 0.070 var(--h))); }
 /* Folded on this phone: the heading, and under it what's left, across the whole width,
    the whole of it to tap open. The chevron comes first, over the tick boxes, in the
    section's colour, and stays there while the name is renamed. */

@@ -298,10 +298,10 @@ export function previewName(key, text) {
 
 /* ---------- A section's own sheet ---------- */
 
-// Edit, on a section's heading, opens its sheet over the list: its title written as the
-// heading is, its name, its colours with the chosen one named, and deleting it. Both apply
-// at once, in its title and behind it: a colour as it's tapped, the name as it's typed,
-// kept as one change as you leave its field, with Enter, Done, or closing the sheet,
+// Edit, on a section's heading, opens its sheet over the list: its name at the top, written
+// as the heading is and typed there, its colours with the chosen one named, and deleting
+// it. Both apply at once, there and behind it: a colour as it's tapped, the name as it's
+// typed, kept as one change as you leave its field, with Enter, Done, or closing the sheet,
 // Escape included; Undo is the way back. The keyboard comes up only when its field is
 // tapped, unless the section has no name yet. Another phone's changes show in it as they
 // come; deleted there, or the list closed, it closes.
@@ -320,10 +320,11 @@ function paintSection() {
   if (!dlg.open && !id) return;
   if (!info || readOnly()) { if (dlg.open) dlg.close(); return; }
   const called = info.name || t("Untitled section"), field = $("#section-rename");
-  $("#section-title").textContent = shownName("#" + id, info.name) || called;
+  dlg.setAttribute("aria-label", called);
   dlg.style.setProperty("--sec", "var(--" + info.color + ")");
   dlg.dataset.color = info.color;
   if (document.activeElement !== field) field.value = info.name || "";
+  field.placeholder = called; // emptied, it says the name it keeps
   // The colours are drawn again only when what they show changes, so the cursor stays on them.
   const colours = $("#section-colours"), drawn = called + "\n" + info.color;
   if (colours.dataset.drawn !== drawn) {
@@ -336,9 +337,8 @@ function paintSection() {
   $("#section-delete-what").textContent = n ? plural(n, "With {n} item still to tick", "With {n} items still to tick") : t("Undo brings it back");
 }
 // The name typed shows as it's typed, and is kept, as one change, as its field is left;
-// left empty, it goes back to what it was. The name kept shows at once, in the heading,
-// the title and the field, though the redraw that writes it from the list waits for the
-// tap to end.
+// left empty, it goes back to what it was. The name kept shows at once, in the heading
+// and the field, though the redraw that writes it from the list waits for the tap to end.
 function keepName() {
   const field = $("#section-rename"), id = sheetSec, info = id && sectionInfo.get(id);
   if (!info) return;
@@ -347,13 +347,9 @@ function keepName() {
   previewName("#" + id, kept || null);
   naming = null;
   field.value = kept || "";
-  $("#section-title").textContent = kept || t("Untitled section");
 }
 $("#section-rename").addEventListener("input", e => {
-  const typed = clean(e.target.value, MAX_SECTION), info = sectionInfo.get(sheetSec);
-  if (!info) return;
-  previewName("#" + sheetSec, typed || null);
-  $("#section-title").textContent = typed || info.name || t("Untitled section");
+  if (sectionInfo.has(sheetSec)) previewName("#" + sheetSec, clean(e.target.value, MAX_SECTION) || null);
 });
 $("#section-rename").addEventListener("change", keepName);
 $("#section-rename").addEventListener("keydown", e => {

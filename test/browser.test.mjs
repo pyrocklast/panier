@@ -1314,8 +1314,9 @@ test("a section is renamed, recoloured and deleted in its own sheet, opened by E
   assert.ok((await a.locator(ess + " .sec-edit").boundingBox()).width >= 44, "and is wide enough to tap");
 
   await editSection(a, "Essentials");
-  assert.equal(await a.locator("#section-title").innerText(), "Essentials");
-  assert.equal(await a.inputValue("#section-rename"), "Essentials");
+  assert.equal(await a.inputValue("#section-rename"), "Essentials", "its name at the top, where it's typed");
+  assert.equal(await a.locator("#section-sheet h2").count(), 0, "and not again in a title over it");
+  assert.equal(await a.getAttribute("#section-sheet", "aria-label"), "Essentials", "the sheet is named after the section");
   assert.notEqual(await a.evaluate(() => document.activeElement.id), "section-rename", "no keyboard until its name is tapped");
   assert.equal(await a.locator("#section-colours .swatch").count(), 9, "ink and eight hues");
   assert.equal(await a.getAttribute('#section-colours .swatch[aria-pressed="true"]', "aria-label"), "Ink");
@@ -1328,8 +1329,7 @@ test("a section is renamed, recoloured and deleted in its own sheet, opened by E
   assert.equal(await a.locator("#section-colour").innerText(), "Colour: Plum");
   assert.equal(await a.getAttribute('#section-colours .swatch[aria-pressed="true"]', "aria-label"), "Plum");
   const ink = (pg, sel) => pg.evaluate(s => getComputedStyle(document.querySelector(s)).color, sel);
-  assert.equal(await ink(a, "#section-title"), await ink(a, ess + " .sec-name"), "its title is written as its heading is, in its colour");
-  assert.notEqual(await ink(a, "#section-title"), await ink(a, "#section-rename"));
+  assert.equal(await ink(a, "#section-rename"), await ink(a, ess + " .sec-name"), "its name is written as its heading is, in its colour");
   await a.setViewportSize({ width: 320, height: 640 });
   const rows = await a.locator("#section-colours .swatch").evaluateAll(els => new Set(els.map(e => Math.round(e.getBoundingClientRect().top))).size);
   assert.equal(rows, 2, "on a narrow screen, the colours take two rows");
@@ -1337,9 +1337,9 @@ test("a section is renamed, recoloured and deleted in its own sheet, opened by E
   await a.setViewportSize({ width: 390, height: 844 });
   await a.fill("#section-rename", "Week");
   assert.equal((await names(a))[0], "Week", "the name, like the colour, changes behind it as it's typed");
-  assert.equal(await a.locator("#section-title").innerText(), "Week");
   await a.fill("#section-rename", "");
   assert.equal((await names(a))[0], "Essentials", "emptied, the heading keeps the name it had");
+  assert.equal(await a.getAttribute("#section-rename", "placeholder"), "Essentials", "and the field says so");
   await a.fill("#section-rename", "Weekly");
   assert.ok(await eventually(async () => (await colour(b, ess)) === "var(--plum)"), "the other phone sees the colour");
   assert.equal((await names(b))[0], "Essentials", "and waits for the finished name");
@@ -1357,12 +1357,11 @@ test("a section is renamed, recoloured and deleted in its own sheet, opened by E
   assert.deepEqual((await names(a))[0], "Essentials", "a name left empty goes back to what it was");
   await editSection(a, "Essentials");
   await a.fill("#section-rename", "Weekly");
-  const title = await a.locator("#section-title").boundingBox();
-  await a.mouse.move(title.x + 10, title.y + title.height / 2);
+  const note = await a.locator("#section-colour").boundingBox();
+  await a.mouse.move(note.x + 10, note.y + note.height / 2);
   await a.mouse.down(); // leaving the field, the tap not yet over
   assert.equal(await a.inputValue("#section-rename"), "Weekly", "leaving its field keeps the name typed");
   assert.equal((await names(a))[0], "Weekly", "showing it still, before the tap ends and the list is redrawn");
-  assert.equal(await a.locator("#section-title").innerText(), "Weekly");
   await a.mouse.up();
   await a.click("#section-done");
   assert.ok(await eventually(async () => (await names(b))[0] === "Weekly"), "which reaches the other phone");
@@ -1730,6 +1729,14 @@ test("in French when the phone is in French", async () => {
   await online(A, a);
   await item(a, "Pain").locator(".boxcell").click();
   assert.ok(await eventually(async () => /^Moi, à \d{1,2}:\d{2}$/.test(await a.locator("#basket-list .by").first().textContent())), "who ticked it, in French");
+
+  await editSection(a, "Essentiels");
+  assert.equal(await a.locator("#section-delete-what").innerText(), "Avec l’article qu’il reste à cocher");
+  await a.click("#section-delete");
+  assert.equal(await a.locator("#confirm-title").innerText(), `Supprimer «${nb}Essentiels${nb}»${nb}?`);
+  assert.equal(await a.locator("#confirm-text").innerText(), `L’article «${nb}2 lait${nb}» sera supprimé aussi. Vous pourrez revenir en arrière.`, "not Annuler, which is Cancel here too");
+  assert.equal(await a.locator("#confirm-cancel").innerText(), "Annuler");
+  await a.click("#confirm-cancel");
   await t.close();
 });
 
@@ -2046,8 +2053,9 @@ test("a new list is a plain sheet, named first, that writes only its name and fo
   await a.keyboard.press("Alt+ArrowUp");
   assert.ok(await eventually(async () => (await live(a)) === "Hose moved to Untitled section"), "moved into it with the keyboard, it's called that");
   await a.click('.sec[data-sec="ess"] .sec-edit');
-  assert.equal(await a.locator("#section-title").innerText(), "Untitled section");
+  assert.equal(await a.getAttribute("#section-sheet", "aria-label"), "Untitled section");
   assert.equal(await a.inputValue("#section-rename"), "", "named from empty, not from the list's name");
+  assert.equal(await a.getAttribute("#section-rename", "placeholder"), "Untitled section", "saying so, quietly");
   assert.equal(await a.evaluate(() => document.activeElement.id), "section-rename", "with the keyboard ready, since that's what it's there for");
   await a.keyboard.type("Tools");
   await a.keyboard.press("Enter");
