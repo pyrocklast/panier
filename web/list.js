@@ -519,16 +519,19 @@ function buildShell(id) {
   const sug = h("div", { class: "sug", id: "sug-" + id, role: "grid", "aria-label": t("Ticked before"), hidden: true });
   const name = h("span", { class: "sec-name", id: "h-" + id, role: "button", tabindex: "0", dataset: { fk: "name-" + id, placeholder: t("Untitled section") } });
   name.addEventListener("click", e => {
+    if (ui.folded.has(id)) return; // folded, it opens instead (below)
     if (state.suppressClick) { state.suppressClick = false; return; }
     if (state.editing !== "#" + id) editSection(name, id, e.clientX, e.clientY);
   });
   name.addEventListener("keydown", e => {
-    if (state.editing === "#" + id) return;
+    if (state.editing === "#" + id || ui.folded.has(id)) return;
     if (e.key === "Enter" || e.key === " " || e.key === "F2") { e.preventDefault(); editSection(name, id); }
     else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveSection(id, e.key === "ArrowUp" ? -1 : 1); }
   });
-  // Folded, on this phone, a section shows its heading and, under it, what's left in it:
-  // the chevron folds and unfolds it, and so does a tap on that line.
+  // Folded, on this phone, a section shows its heading and, under it, what's left in it.
+  // The chevron, first, where the tick boxes are, in the section's colour, folds and
+  // unfolds it. Folded, a press anywhere on it opens it: its name and colour change only
+  // once it's open, and the chevron is its one control, from a keyboard too.
   const chev = icon("chev");
   chev.classList.add("chev");
   const fold = h("button", { type: "button", class: "fold-sec", "aria-controls": "items-" + id }, chev);
@@ -536,9 +539,17 @@ function buildShell(id) {
     if (state.suppressClick) { state.suppressClick = false; return; }
     foldSection(id, !ui.folded.has(id));
   });
-  const left = h("p", { class: "sec-left", onclick: () => foldSection(id, false) });
-  const head = h("h2", { class: "sec-head" }, name, fold);
+  fold.addEventListener("keydown", e => { // folded, the name can't be reached: the section moves from here
+    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveSection(id, e.key === "ArrowUp" ? -1 : 1); }
+  });
+  const left = h("p", { class: "sec-left" });
+  const head = h("h2", { class: "sec-head" }, fold, name);
   const el = h("section", { class: "sec", "data-sec": id, "aria-labelledby": "h-" + id }, head, left, ul, sug, form);
+  el.addEventListener("click", e => {
+    if (!ui.folded.has(id) || e.target.closest(".fold-sec")) return;
+    if (state.suppressClick) { state.suppressClick = false; return; } // the end of a drag
+    foldSection(id, false);
+  });
   bindPress(head, { look: el, can: () => !readOnly() && sections.length > 1 && !!sectionInfo.get(id).name, start: (offY, y) => startSectionDrag(id, y) });
   input.addEventListener("input", () => {
     saveDraft(id, input.value.trim() ? input.value : "");
@@ -594,7 +605,9 @@ function syncShells() {
     sh.fold.setAttribute("aria-expanded", String(!folded));
     sh.fold.setAttribute("aria-label", called);
     if (!plain) sh.el.setAttribute("aria-labelledby", "h-" + s.id); else sh.el.removeAttribute("aria-labelledby");
-    sh.name.setAttribute("aria-label", readOnly() ? called : t("{x}, rename", { x: called }));
+    sh.name.setAttribute("aria-label", readOnly() || folded ? called : t("{x}, rename", { x: called }));
+    if (folded) { sh.name.removeAttribute("role"); sh.name.removeAttribute("tabindex"); } // the chevron opens it
+    else { sh.name.setAttribute("role", "button"); sh.name.setAttribute("tabindex", "0"); }
     sh.input.setAttribute("aria-label", s.name ? t("Add item to {x}", { x: s.name }) : t("Add item"));
     if (list.children[i] !== sh.el) list.insertBefore(sh.el, list.children[i] || null);
   });
