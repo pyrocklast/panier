@@ -670,13 +670,14 @@ function buildShell(id) {
     escape: () => (ui.sugSec === id ? closeSug() : clearAdd(id)),
   });
   const sug = h("div", { class: "sug", id: "sug-" + id, role: "grid", "aria-label": t("Ticked before"), hidden: true });
-  // A section's name is only words: a stray tap on it changes nothing. It's renamed,
-  // recoloured or deleted in the list's settings.
+  // A tap on a section's name folds it, as its chevron does, on this phone only, so a
+  // stray tap changes nothing in the list. It's renamed, recoloured or deleted in the
+  // list's settings.
   const name = h("span", { class: "sec-name", id: "h-" + id, dataset: { placeholder: t("Untitled section") } });
   // Folded, on this phone, a section shows its heading and, under it, what's left in it.
   // The chevron, first, where the tick boxes are, in the section's colour, folds and
-  // unfolds it, and from a keyboard, Alt+↑ and Alt+↓ on it move the section. Folded, a
-  // press anywhere on it opens it.
+  // unfolds it, and from a keyboard, Alt+↑ and Alt+↓ on it move the section. Open, a tap
+  // on its name folds it; folded, a press anywhere on it opens it.
   const chev = icon("chev");
   chev.classList.add("chev");
   const fold = h("button", { type: "button", class: "fold-sec", "aria-controls": "items-" + id, dataset: { fk: "fold-" + id } }, chev);
@@ -691,9 +692,10 @@ function buildShell(id) {
   const head = h("h2", { class: "sec-head" }, fold, name);
   const el = h("section", { class: "sec", "data-sec": id, "aria-labelledby": "h-" + id }, head, left, ul, sug, form);
   el.addEventListener("click", e => {
-    if (!ui.folded.has(id) || e.target.closest(".fold-sec")) return;
+    const folded = ui.folded.has(id);
+    if (e.target.closest(".fold-sec") || (!folded && !e.target.closest(".sec-name"))) return;
     if (state.suppressClick) { state.suppressClick = false; return; } // the end of a drag
-    foldSection(id, false);
+    foldSection(id, !folded);
   });
   bindPress(head, { look: el, can: () => !readOnly() && sections.length > 1 && !!sectionInfo.get(id).name, start: (offY, y) => startSectionDrag(id, y) });
   input.addEventListener("input", () => {

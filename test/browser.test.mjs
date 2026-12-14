@@ -1305,7 +1305,7 @@ test("between the lists page, a list and their settings, the page turns quietly,
   await p.close();
 });
 
-test("a section is renamed, recoloured and deleted in its own sheet, opened from the list's settings; a tap on its name changes nothing", async () => {
+test("a section is renamed, recoloured and deleted in its own sheet, opened from the list's settings; a tap on its name folds it", async () => {
   const t = await pair();
   const { a, b } = t;
   await add(a, "ess", "Milk");
@@ -1314,8 +1314,11 @@ test("a section is renamed, recoloured and deleted in its own sheet, opened from
   const colour = (pg, sel) => pg.evaluate(s => document.querySelector(s).style.getPropertyValue("--sec"), sel);
   assert.equal(await a.locator(".sec-head svg:not(.chev)").count(), 0, "sections have no icons, only the chevron that folds them");
   await section(a, "Essentials").locator(".sec-name").click();
-  assert.equal(await a.locator("#section-sheet").evaluate(d => d.open), false, "a tap on its name opens nothing");
+  assert.ok(await eventually(async () => (await a.getAttribute(ess + " .fold-sec", "aria-expanded")) === "false"), "a tap on its name folds it");
+  assert.equal(await a.locator("#section-sheet").evaluate(d => d.open), false, "and opens nothing");
   assert.equal(await a.locator(".editing").count(), 0, "nor starts typing");
+  await section(a, "Essentials").locator(".sec-name").click();
+  assert.ok(await eventually(async () => (await a.getAttribute(ess + " .fold-sec", "aria-expanded")) === "true"), "another opens it");
   assert.equal(await a.locator(".sec-head button").count(), await a.locator(".sec-head .fold-sec").count(), "its heading holds nothing else to press");
 
   await listSettings(a);
@@ -1496,6 +1499,10 @@ test("a section folds on this phone only, to its heading and a line of what's le
   await fold.click();
   await fold.click();
   assert.ok(await eventually(async () => (await fold.getAttribute("aria-expanded")) === "true"), "the chevron opens it as before, and doesn't fold it again");
+  await ess.locator(".sec-name").click();
+  assert.ok(await eventually(async () => (await fold.getAttribute("aria-expanded")) === "false"), "open, a tap on its name folds it, as the chevron does");
+  await ess.locator(".sec-head").click({ position: { x: (await ess.locator(".sec-head").boundingBox()).width - 10, y: 20 } });
+  assert.ok(await eventually(async () => (await fold.getAttribute("aria-expanded")) === "true"));
   await fold.focus();
   await a.keyboard.press("Enter");
   assert.ok(await eventually(async () => (await fold.getAttribute("aria-expanded")) === "false"), "the chevron folds it from the keyboard too");
