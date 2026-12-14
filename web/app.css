@@ -62,15 +62,16 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 /* Where a colour applies: the list (theme.js sets data-list before the page draws), a
-   sheet on the lists page, a section, and the name at the top of its sheet */
-:is(:root[data-list="rose"], .sheet-card[data-color="rose"], .sec[data-color="rose"], #section-sheet[data-color="rose"]) { --h: var(--h-rose); --k: var(--k-rose); }
-:is(:root[data-list="look"], .sheet-card[data-color="look"], .sec[data-color="look"], #section-sheet[data-color="look"]) { --h: var(--h-look); --k: var(--k-look); }
-:is(:root[data-list="olive"], .sheet-card[data-color="olive"], .sec[data-color="olive"], #section-sheet[data-color="olive"]) { --h: var(--h-olive); --k: var(--k-olive); }
-:is(:root[data-list="green"], .sheet-card[data-color="green"], .sec[data-color="green"], #section-sheet[data-color="green"]) { --h: var(--h-green); --k: var(--k-green); }
-:is(:root[data-list="teal"], .sheet-card[data-color="teal"], .sec[data-color="teal"], #section-sheet[data-color="teal"]) { --h: var(--h-teal); --k: var(--k-teal); }
-:is(:root[data-list="blue"], .sheet-card[data-color="blue"], .sec[data-color="blue"], #section-sheet[data-color="blue"]) { --h: var(--h-blue); --k: var(--k-blue); }
-:is(:root[data-list="long"], .sheet-card[data-color="long"], .sec[data-color="long"], #section-sheet[data-color="long"]) { --h: var(--h-long); --k: var(--k-long); }
-:is(:root[data-list="plum"], .sheet-card[data-color="plum"], .sec[data-color="plum"], #section-sheet[data-color="plum"]) { --h: var(--h-plum); --k: var(--k-plum); }
+   sheet on the lists page, a section, the name at the top of its sheet, and its row in the
+   list's settings */
+:is(:root[data-list="rose"], .sheet-card[data-color="rose"], .sec[data-color="rose"], #section-sheet[data-color="rose"], .sec-row[data-color="rose"]) { --h: var(--h-rose); --k: var(--k-rose); }
+:is(:root[data-list="look"], .sheet-card[data-color="look"], .sec[data-color="look"], #section-sheet[data-color="look"], .sec-row[data-color="look"]) { --h: var(--h-look); --k: var(--k-look); }
+:is(:root[data-list="olive"], .sheet-card[data-color="olive"], .sec[data-color="olive"], #section-sheet[data-color="olive"], .sec-row[data-color="olive"]) { --h: var(--h-olive); --k: var(--k-olive); }
+:is(:root[data-list="green"], .sheet-card[data-color="green"], .sec[data-color="green"], #section-sheet[data-color="green"], .sec-row[data-color="green"]) { --h: var(--h-green); --k: var(--k-green); }
+:is(:root[data-list="teal"], .sheet-card[data-color="teal"], .sec[data-color="teal"], #section-sheet[data-color="teal"], .sec-row[data-color="teal"]) { --h: var(--h-teal); --k: var(--k-teal); }
+:is(:root[data-list="blue"], .sheet-card[data-color="blue"], .sec[data-color="blue"], #section-sheet[data-color="blue"], .sec-row[data-color="blue"]) { --h: var(--h-blue); --k: var(--k-blue); }
+:is(:root[data-list="long"], .sheet-card[data-color="long"], .sec[data-color="long"], #section-sheet[data-color="long"], .sec-row[data-color="long"]) { --h: var(--h-long); --k: var(--k-long); }
+:is(:root[data-list="plum"], .sheet-card[data-color="plum"], .sec[data-color="plum"], #section-sheet[data-color="plum"], .sec-row[data-color="plum"]) { --h: var(--h-plum); --k: var(--k-plum); }
 /* A list's colour, chosen under its name while renaming it: warm paper dyed with its hue,
    the lines a deeper dye, the name in the hue's deep tone, the ink and quiet text leaning
    its way. Without one, the paper is plain. The lists page (data-view) isn't paper but
@@ -144,8 +145,6 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
 .sec-name { flex: 1; min-width: 0; padding: 12px 0; font-weight: 700; overflow-wrap: anywhere; }
 /* Edit, quiet at the end of a heading, opens the section's own sheet (list.js); folded, it
    waits until the section is open, and a closed list has none */
-.sec-edit { flex: none; min-width: 44px; margin-right: -8px; font-weight: 400; }
-.sec.folded .sec-edit { display: none; }
 /* Its sheet, on the list's paper: at the top, its name, under the word Name, typed where
    it's written as its heading is, in its colour on a line of its colour, so the name and
    the colour show there as they change; typing, the line thickens, as on the list. Emptied,
@@ -160,9 +159,13 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
 #section-colours { margin-top: 10px; }
 #section-colour { margin: 4px 0 0; }
 #section-sheet .rows { margin-top: 12px; }
+/* In the list's settings, each section's name as its heading writes it; one without a name
+   says so, quietly */
+.sec-row > :first-child { font-weight: 700; }
+.sec-row.unnamed > :first-child { color: var(--muted); font-weight: 400; }
 /* A section's name is written in a deep tone of its colour, so its boxes belong to it; deep
    enough for 7:1 on every paper, the rule under it carrying the colour at full strength */
-:is(.sec[data-color]:not([data-color="ess"]) .sec-name, #section-sheet[data-color]:not([data-color="ess"]) #section-rename) { color: light-dark(oklch(0.32 0.090 var(--h)), oklch(0.91 0.070 var(--h))); }
+:is(.sec[data-color]:not([data-color="ess"]) .sec-name, #section-sheet[data-color]:not([data-color="ess"]) #section-rename, .sec-row[data-color]:not([data-color="ess"]) > :first-child) { color: light-dark(oklch(0.32 0.090 var(--h)), oklch(0.91 0.070 var(--h))); }
 /* Folded on this phone: the heading, and under it what's left, across the whole width,
    the whole of it to tap open. The chevron comes first, over the tick boxes, in the
    section's colour, and stays there while the name is renamed. */
@@ -395,9 +398,6 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
 .add-sec { display: flex; align-items: center; min-height: 48px; color: var(--muted); }
 .add-sec:focus-within { color: var(--ink); }
 .add-sec .add-plus { color: var(--muted); }
-#add-sec { font-weight: 700; } /* typed like a section name */
-#add-sec::placeholder { font-weight: 400; }
-#add-sec:focus { box-shadow: inset 0 -2px 0 var(--ink); }
 :root.dragging, :root.dragging *, :root.sorting, :root.sorting *, :root.dragging-sheet, :root.dragging-sheet * { cursor: grabbing !important; }
 
 /* Reordering sections: hold a name, then move; meanwhile each section folds to its heading */
@@ -414,7 +414,7 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
 
 /* A closed list, or one from a newer Panier, is only read: nothing to add, edit, move or
    tick, and its boxes say so, faint */
-#app.readonly :is(.add, .add-sec) { display: none; }
+#app.readonly .add { display: none; }
 #app.readonly :is(.text, .boxcell) { cursor: default; }
 #app.readonly .box { border-color: color-mix(in oklab, var(--sec) 30%, var(--bg)); }
 #app.readonly .chk:checked + .box { opacity: 0.5; }
@@ -654,7 +654,7 @@ main.wrap { padding-block: 16px 104px; display: flex; flex-direction: column; ga
   :root { --page: 60rem; }
   #app.wrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 40px; align-items: start; }
   #app > .list-top { grid-column: 1 / -1; }
-  #app > :is(#list, .add-sec) { grid-column: 1; }
+  #app > #list { grid-column: 1; }
   #app > .basket {
     grid-column: 2; grid-row: 2 / span 3; position: sticky; top: calc(12px + env(safe-area-inset-top, 0px));
     max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto;

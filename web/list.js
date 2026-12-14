@@ -257,18 +257,15 @@ function nudge(id, dir) {
   act(t("moving {x}", { x: q(it.text) }), [[id, "section", next.id], [id, "pos", pos]], { focusKey: "chk-" + id });
 }
 
-function addSection(raw) {
-  const name = clean(raw, MAX_SECTION);
-  if (!name) return;
-  emptyField($("#add-sec"));
-  const id = store.newId(), key = "#" + id;
-  const usedColors = new Set(sections.map(s => s.color));
-  const color = PALETTE.find(c => !usedColors.has(c)) || PALETTE[sectionInfo.size % PALETTE.length];
-  const pos = sections.reduce((m, s) => Math.max(m, s.pos), 0) + 1;
+// A new section goes at the end of the list, in the first colour not used yet.
+const freeColor = () => { const used = new Set(sections.map(s => s.color)); return PALETTE.find(c => !used.has(c)) || PALETTE[sectionInfo.size % PALETTE.length]; };
+function makeSection(id, name, color) {
+  const key = "#" + id, pos = sections.reduce((m, s) => Math.max(m, s.pos), 0) + 1;
   announce(t("Added section {x}", { x: name }));
-  // No animation: the cursor moves to the new section's field at once, so nothing typed straight after lands in the wrong field.
-  act(t("adding section {x}", { x: q(name) }), [[key, "name", name], [key, "pos", pos], [key, "color", color], [key, "deleted", false]], { focusKey: "add-" + id, animate: false });
+  act(t("adding section {x}", { x: q(name) }), [[key, "name", name], [key, "pos", pos], [key, "color", color], [key, "deleted", false]], { animate: false });
 }
+// A list without a heading: its one section has no name.
+const plainList = () => sections.length === 1 && !sections[0].name;
 function renameSection(id, name) {
   const info = sectionInfo.get(id);
   announce(t("Renamed section to {x}", { x: name }));
@@ -296,17 +293,65 @@ export function previewName(key, text) {
   }
 }
 
+/* ---------- Sections, in the list's settings ---------- */
+
+// The list's settings list its sections, in order, each in its colour, with its colour's
+// name and how many are left to tick in it, opening its sheet; then Add a section. A plain
+// list says so, and its first section is the heading for the items already there, so no
+// section is ever left without a name beside others. The rows are kept from one paint to
+// the next, so what the other phones do leaves the cursor where it is.
+const colourName = c => t((COLORS.find(([k]) => k === c) || [, "Ink"])[1]);
+const secRows = new Map();
+export function paintSectionRows(opening) {
+  if (!opening && !$("#list-settings").open) return;
+  const ul = $("#section-rows"), plain = plainList();
+  $("#set-sections").hidden = readOnly();
+  $("#sections-sum").hidden = !plain;
+  $("#sections-sum").textContent = t("None yet: the list is one plain sheet.");
+  const here = plain ? toTick(sections[0].id).length : 0;
+  $("#section-add-what").textContent = !plain ? t("At the end of the list")
+    : here ? plural(here, "First, a heading for the item already here", "First, a heading for the {n} items already here")
+    : t("Headings to group items, each in its colour");
+  const shown = plain ? [] : sections, focused = ul.contains(document.activeElement) ? [...ul.children].indexOf(document.activeElement.closest("li")) : -1;
+  let lost = false;
+  for (const [id, li] of secRows) {
+    if (shown.some(s => s.id === id)) continue;
+    if (li.contains(document.activeElement)) lost = true;
+    li.remove(); secRows.delete(id);
+  }
+  shown.forEach((s, i) => {
+    let li = secRows.get(s.id);
+    if (!li) {
+      const b = h("button", { type: "button", class: "row sec-row" }, h("span"), h("span", { class: "row-d" }));
+      b.addEventListener("click", () => openSection(s.id));
+      secRows.set(s.id, li = h("li", {}, b));
+    }
+    const b = li.firstChild, left = toTick(s.id).length;
+    if (b.dataset.color !== s.color) b.dataset.color = s.color;
+    b.classList.toggle("unnamed", !s.name);
+    b.firstChild.textContent = s.name || t("Untitled section");
+    b.lastChild.textContent = colourName(s.color) + " · " + (left ? plural(left, "{n} to tick", "{n} to tick") : t("nothing to tick"));
+    if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i]);
+  });
+  // A row gone from under the cursor hands it to the one now in its place, or Add.
+  if (lost) ul.children[Math.min(focused, ul.children.length - 1)].firstChild.focus();
+}
+
 /* ---------- A section's own sheet ---------- */
 
-// Edit, on a section's heading, opens its sheet over the list: its name at the top, written
-// as the heading is and typed there, its colours with the chosen one named, and deleting
-// it. Both apply at once, there and behind it: a colour as it's tapped, the name as it's
-// typed, kept as one change as you leave its field, with Enter, Done, or closing the sheet,
-// Escape included; Undo is the way back. The keyboard comes up only when its field is
-// tapped, unless the section has no name yet. Another phone's changes show in it as they
+// A section's row, in the list's settings, opens its sheet over them: its name at the top,
+// written as its heading is and typed there, its colours with the chosen one named, and
+// deleting it. Both apply at once, there and on the list: a colour as it's tapped, the name
+// as it's typed, kept as one change as you leave its field, with Enter, Done, or closing the
+// sheet, Escape included; Undo is the way back. The keyboard comes up only when its field
+// is tapped, unless the section has no name yet. Another phone's changes show in it as they
 // come; deleted there, or the list closed, it closes.
-let sheetSec = null;
-function openSection(id) {
+// Add a section opens it for one not made yet, keyboard up: it's made, at the end of the
+// list, as its name is kept, and the sheet carries on with it; left without a name, nothing
+// is made. On a plain list, it opens the one section there is, to give its items a heading.
+const NEW = "+"; // the sheet's section, before it's made
+let sheetSec = null, newColor = null;
+export function openSection(id) {
   if (readOnly() || !sectionInfo.has(id)) return;
   sheetSec = id;
   const field = $("#section-rename");
@@ -315,25 +360,40 @@ function openSection(id) {
   openSheet($("#section-sheet"));
   if (!sectionInfo.get(id).name) field.focus();
 }
+export function newSection() {
+  if (readOnly()) return;
+  if (plainList()) return openSection(sections[0].id);
+  sheetSec = NEW;
+  newColor = freeColor();
+  $("#section-rename").value = "";
+  paintSection();
+  openSheet($("#section-sheet"));
+  $("#section-rename").focus();
+}
 function paintSection() {
-  const dlg = $("#section-sheet"), id = sheetSec, info = id && sectionInfo.get(id);
+  const dlg = $("#section-sheet"), id = sheetSec, info = id === NEW ? { name: "", color: newColor } : id && sectionInfo.get(id);
   if (!dlg.open && !id) return;
   if (!info || readOnly()) { if (dlg.open) dlg.close(); return; }
-  const called = info.name || t("Untitled section"), field = $("#section-rename");
-  dlg.setAttribute("aria-label", called);
+  // Opened by Add a section, it's called that, and its colours are this section's.
+  const adding = id === NEW || plainList(), field = $("#section-rename");
+  const called = info.name || (adding ? t("this section") : t("Untitled section"));
+  dlg.setAttribute("aria-label", info.name || (adding ? t("Add a section") : called));
   dlg.style.setProperty("--sec", "var(--" + info.color + ")");
   dlg.dataset.color = info.color;
   if (document.activeElement !== field) field.value = info.name || "";
-  field.placeholder = called; // emptied, it says the name it keeps
+  field.placeholder = adding ? "" : called; // emptied, it says the name it keeps
+  // Without a name, beside nothing else, the section is the heading for the items already there.
+  const here = id === NEW || info.name ? 0 : toTick(id).length;
+  $("#section-name-label").textContent = here ? plural(here, "A heading for the item already here", "A heading for the {n} items already here") : t("Name");
   // The colours are drawn again only when what they show changes, so the cursor stays on them.
   const colours = $("#section-colours"), drawn = called + "\n" + info.color;
   if (colours.dataset.drawn !== drawn) {
     colours.dataset.drawn = drawn;
-    colours.replaceChildren(palette(called, COLORS, info.color, (c, label) => recolour(id, c, label)));
+    colours.replaceChildren(palette(called, COLORS, info.color, id === NEW ? c => { newColor = c; paintSection(); } : (c, label) => recolour(id, c, label)));
   }
-  $("#section-colour").textContent = t("Colour: {x}", { x: t((COLORS.find(([c]) => c === info.color) || [, "Ink"])[1]) });
-  const n = toTick(id).length;
-  $("#section-delete").closest("li").hidden = sections.length < 2; // the last one stays
+  $("#section-colour").textContent = t("Colour: {x}", { x: colourName(info.color) });
+  const n = id === NEW ? 0 : toTick(id).length;
+  $("#section-delete").closest("li").hidden = id === NEW || sections.length < 2; // the last one stays
   $("#section-delete-what").textContent = n ? plural(n, "With {n} item still to tick", "With {n} items still to tick") : t("Undo brings it back");
 }
 // The name typed shows as it's typed, and is kept, as one change, as its field is left;
@@ -341,6 +401,11 @@ function paintSection() {
 // and the field, though the redraw that writes it from the list waits for the tap to end.
 function keepName() {
   const field = $("#section-rename"), id = sheetSec, info = id && sectionInfo.get(id);
+  if (id === NEW) {
+    const name = clean(field.value, MAX_SECTION);
+    if (name) makeSection(sheetSec = store.newId(), name, newColor);
+    return;
+  }
   if (!info) return;
   const typed = clean(field.value, MAX_SECTION), kept = typed || info.name;
   if (kept !== info.name) renameSection(id, kept);
@@ -605,18 +670,13 @@ function buildShell(id) {
     escape: () => (ui.sugSec === id ? closeSug() : clearAdd(id)),
   });
   const sug = h("div", { class: "sug", id: "sug-" + id, role: "grid", "aria-label": t("Ticked before"), hidden: true });
-  // A section's name is only words: a stray tap on it changes nothing. Edit, at the end of
-  // its heading, opens its own sheet, where it's renamed, recoloured or deleted.
+  // A section's name is only words: a stray tap on it changes nothing. It's renamed,
+  // recoloured or deleted in the list's settings.
   const name = h("span", { class: "sec-name", id: "h-" + id, dataset: { placeholder: t("Untitled section") } });
-  const editBtn = h("button", { type: "button", class: "linkbtn sec-edit", dataset: { fk: "edit-" + id } }, t("Edit"));
-  editBtn.addEventListener("click", () => {
-    if (state.suppressClick) { state.suppressClick = false; return; } // the end of a drag
-    openSection(id);
-  });
   // Folded, on this phone, a section shows its heading and, under it, what's left in it.
   // The chevron, first, where the tick boxes are, in the section's colour, folds and
   // unfolds it, and from a keyboard, Alt+↑ and Alt+↓ on it move the section. Folded, a
-  // press anywhere on it opens it, and Edit waits until it's open.
+  // press anywhere on it opens it.
   const chev = icon("chev");
   chev.classList.add("chev");
   const fold = h("button", { type: "button", class: "fold-sec", "aria-controls": "items-" + id, dataset: { fk: "fold-" + id } }, chev);
@@ -628,7 +688,7 @@ function buildShell(id) {
     if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); moveSection(id, e.key === "ArrowUp" ? -1 : 1); }
   });
   const left = h("p", { class: "sec-left" });
-  const head = h("h2", { class: "sec-head" }, fold, name, editBtn);
+  const head = h("h2", { class: "sec-head" }, fold, name);
   const el = h("section", { class: "sec", "data-sec": id, "aria-labelledby": "h-" + id }, head, left, ul, sug, form);
   el.addEventListener("click", e => {
     if (!ui.folded.has(id) || e.target.closest(".fold-sec")) return;
@@ -667,7 +727,7 @@ function buildShell(id) {
     e.preventDefault();
     paintSug(id, ui.sug);
   });
-  const sh = { el, ul, input, form, sug, name, fold, edit: editBtn, left };
+  const sh = { el, ul, input, form, sug, name, fold, left };
   return sh;
 }
 function syncShells() {
@@ -691,8 +751,6 @@ function syncShells() {
     sh.fold.setAttribute("aria-expanded", String(!folded));
     sh.fold.setAttribute("aria-label", called);
     if (!plain) sh.el.setAttribute("aria-labelledby", "h-" + s.id); else sh.el.removeAttribute("aria-labelledby");
-    sh.edit.setAttribute("aria-label", t("Edit {x}", { x: called }));
-    sh.edit.hidden = readOnly();
     sh.input.setAttribute("aria-label", s.name ? t("Add item to {x}", { x: s.name }) : t("Add item"));
     if (list.children[i] !== sh.el) list.insertBefore(sh.el, list.children[i] || null);
   });
@@ -939,6 +997,7 @@ function render() {
   computeSections();
   syncShells();
   paintSection();
+  paintSectionRows();
   // What the other phones changed is tinted where it is, without scrolling to it.
   const tint = store.takeFresh();
   if (flashId && !flashQuiet) tint.add(flashId);
@@ -986,7 +1045,6 @@ function render() {
 $("#list-name").dataset.placeholder = t("Untitled list");
 
 // Adding a section moves the cursor to its Add item field.
-addRow($("#add-sec-form"), $("#add-sec"), { add: () => addSection($("#add-sec").value) });
 
 // The ticked group folds away, its rows fading as it closes and what follows moving up;
 // unfolding, it opens as the list glides, its rows fading in.
@@ -1053,4 +1111,4 @@ export const repaint = () => { if (!state.editing && !state.drag) paint(activeFk
 // Closed while on screen: it now reads only.
 export const readOnlyChanged = () => readOnly() !== wasReadOnly;
 // Whether something is being typed here, which an update waits for.
-export const typing = () => !!($("#add-sec").value.trim() || Object.values(shells).some(sh => sh.input.value.trim()));
+export const typing = () => Object.values(shells).some(sh => sh.input.value.trim());

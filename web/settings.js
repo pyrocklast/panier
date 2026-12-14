@@ -79,8 +79,9 @@ $("#export-list").addEventListener("click", () => {
 
 /* ---------- A list's settings ---------- */
 
-// What everyone on the list shares: its name and colour, how long its ticked items stay
-// in view, who's on it; then exporting or deleting it. A closed list's can only be read.
+// What everyone on the list shares: its name and colour, its sections, how long its ticked
+// items stay in view, who's on it; then exporting or deleting it. A closed list's can only
+// be read.
 // Deleting says what each way does: from this phone, when someone else keeps it, beside
 // for everyone; or, when nobody else has it, or it's closed, deleting it for good.
 export function paintListSettings() {
@@ -95,6 +96,7 @@ export function paintListSettings() {
     colours.dataset.drawn = drawn;
     colours.replaceChildren(...(ro ? [] : [palette(listName(), LIST_COLORS, listColor(), list.recolourList)]));
   }
+  list.paintSectionRows(true);
   const days = tickedDays();
   for (const r of document.querySelectorAll('input[name="ticked"]')) { r.checked = +r.value === days; r.disabled = ro; }
   $("#list-people").textContent = people();
@@ -120,3 +122,4 @@ $("#list-rename").addEventListener("change", keepListName);
 $("#list-settings").addEventListener("close", keepListName);
 $("#list-rename").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 for (const r of document.querySelectorAll('input[name="ticked"]')) r.addEventListener("change", () => list.setTicked(+r.value));
+$("#section-add").addEventListener("click", list.newSection);

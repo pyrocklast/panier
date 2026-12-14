@@ -101,11 +101,11 @@ Space isn't the problem: the server's limit of 32 MB a list would take decades t
 
 **Why.** On a touchscreen, a section moves only by holding its name and dragging. Alt with ↑ or ↓ moves it from a keyboard, but a phone's screen reader, voice control or a switch can't drag or press Alt, and nor can hands that can't hold and drag. WCAG 2.5.7 (AA) asks for a way to do whatever dragging does without dragging.
 
-**The idea.** Buttons that move a section one place earlier or later, in one of two places:
-- **The list's settings:** its sections listed in order, each with *Move up* and *Move down*. The whole order is in view as it changes, and a screen reader reads it top to bottom. The order belongs to the list as a whole, and it's rarely changed, so a step away is fine.
-- **A section's sheet:** *Move up* and *Move down* beside its name and colours. Closer at hand, but one section moves a place at a time, with the list hidden behind the sheet.
+**The idea.** Buttons that move a section one place earlier or later. The list's settings now list its sections in order, under *Sections*, each opening its sheet, so that's where they'd go:
+- **On each row in *Sections*:** *Move up* and *Move down*. The whole order is in view as it changes, and a screen reader reads it top to bottom. The order belongs to the list as a whole, and it's rarely changed, so a step away is fine.
+- **In a section's sheet:** *Move up* and *Move down* beside its name and colours. One section moves a place at a time, with the other rows hidden behind the sheet.
 
 **What to settle**
-- **Where:** the list's settings or the section's sheet, side by side on real screens.
+- **Where:** the rows in *Sections* or the section's sheet, side by side on real screens.
 - **What it says:** where the section is, such as *2nd of 4*, and its new place, announced as it moves.
 - **Items** move between sections only by dragging, or Alt and an arrow, too: whatever suits sections may suit them, such as moving an item being edited to another section.
